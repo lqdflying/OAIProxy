@@ -161,6 +161,10 @@ export function logCacheUsage(apiMode: string, modelId: string, payload: unknown
 	if (!hasCacheField && summary.inputTokens === undefined) {
 		return;
 	}
+	// An all-zero usage object is a placeholder, not an observation: StepFun attaches one to every stream chunk before the final usage.
+	if (Object.values(summary).every((value) => value === 0)) {
+		return;
+	}
 	const record = hasCacheField
 		? recordCacheUsage(apiMode, modelId, summary)
 		: recordCacheTelemetryUnavailable(apiMode, modelId, summary);

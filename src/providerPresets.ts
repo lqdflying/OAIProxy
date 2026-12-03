@@ -110,6 +110,13 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
 		apiMode: "openai",
 	},
 	{
+		id: "stepfun",
+		label: "StepFun",
+		provider: "stepfun",
+		baseUrl: "https://api.stepfun.ai/step_plan/v1",
+		apiMode: "openai",
+	},
+	{
 		id: "minimax",
 		label: "MiniMax (OpenAI)",
 		provider: "minimax",

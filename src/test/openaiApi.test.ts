@@ -1,8 +1,10 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
+import { onDidChangeCacheUsage, resetCacheUsageForTests } from "../cacheUsage";
 import { CommonApi } from "../commonApi";
 import { MODEL_PRESETS } from "../modelPresets";
 import { OpenaiApi } from "../openai/openaiApi";
+import { applyOpenAIPromptCache } from "../promptCache";
 import { getRequestedReasoningEffort, normalizeReasoningEffortForModel } from "../reasoningEffort";
 import { COPILOT_USAGE_MIME } from "../responseUsage";
 import type { HFModelItem } from "../types";
@@ -419,6 +421,52 @@ suite("openaiApi", () => {
 		assert.strictEqual(messages[0].reasoning_content, "Preserved reasoning.");
 	});
 
+	test("uses StepFun Step 5 request controls without replaying reasoning", () => {
+		const preset = MODEL_PRESETS.find((item) => item.id === "stepfun-step-5");
+		assert.ok(preset);
+
+		const api = new OpenaiApi(preset.model.id);
+		const body = api.prepareRequestBody(
+			{
+				model: preset.model.id,
+				messages: [],
+				stream: true,
+			},
+			preset.model
+		);
+		applyOpenAIPromptCache(body, {
+			model: preset.model,
+			baseUrl: preset.model.baseUrl ?? "",
+			modelId: preset.model.id,
+		});
+		const messages = api.convertMessages(
+			[
+				{
+					role: vscode.LanguageModelChatMessageRole.Assistant,
+					name: undefined,
+					content: [
+						new vscode.LanguageModelThinkingPart("Earlier reasoning."),
+						new vscode.LanguageModelTextPart("Visible answer."),
+					],
+				} as unknown as vscode.LanguageModelChatRequestMessage,
+			],
+			{ includeReasoningInRequest: preset.model.include_reasoning_in_request === true },
+			preset.model
+		);
+
+		assert.strictEqual(body.model, "step-5");
+		assert.strictEqual(body.max_tokens, 64000);
+		assert.strictEqual(body.max_completion_tokens, undefined);
+		assert.strictEqual(body.reasoning_effort, "high");
+		assert.strictEqual(body.thinking, undefined);
+		assert.strictEqual(body.prompt_cache_key, undefined);
+		assert.strictEqual(body.user, undefined);
+		assert.strictEqual(messages.length, 1);
+		assert.strictEqual(messages[0].role, "assistant");
+		assert.strictEqual(messages[0].content, "Visible answer.");
+		assert.strictEqual(messages[0].reasoning_content, undefined);
+	});
+
 	test("uses exact TokenRouter model IDs and documented request controls", () => {
 		const expected = new Map([
 			[
@@ -538,6 +586,99 @@ suite("openaiApi", () => {
 
 		assert.ok(parts.some((part) => (part as { value?: unknown }).value === "thinking..."));
 		assert.ok(parts.some((part) => (part as { value?: unknown }).value === "answer"));
+	});
+
+	test("handles StepFun stream reasoning, tool calls, and per-chunk zero usage", async () => {
+		const zeroUsage = {
+			prompt_tokens: 0,
+			completion_tokens: 0,
+			total_tokens: 0,
+			prompt_tokens_details: { cached_tokens: 0 },
+			completion_tokens_details: { reasoning_tokens: 0 },
+		};
+		const finalUsage = {
+			cached_tokens: 3072,
+			prompt_tokens: 3113,
+			completion_tokens: 45,
+			total_tokens: 3158,
+			prompt_tokens_details: { cached_tokens: 3072 },
+			completion_tokens_details: { reasoning_tokens: 1 },
+		};
+		const chunk = (choices: unknown[], usage: unknown = zeroUsage) =>
+			`data: ${JSON.stringify({ id: "chatcmpl-step", object: "chat.completion.chunk", model: "step-5", agent: "", choices, usage })}`;
+		const delta = (value: Record<string, unknown>, finishReason: string | null = null) => [
+			{ index: 0, delta: { role: "assistant", ...value }, finish_reason: finishReason },
+		];
+		const toolCall = (name: string, args: string) => ({
+			tool_calls: [{ index: 0, id: "call_step_1", type: "function", function: { name, arguments: args } }],
+		});
+		const lines = [
+			chunk(delta({ reasoning: "Plan ", reasoning_content: "Plan " })),
+			chunk(delta({ reasoning: "the read.", reasoning_content: "the read." })),
+			chunk(delta({ content: "I will read" })),
+			chunk(delta({ content: " the file." })),
+			chunk(delta(toolCall("read_file", '{"path":'))),
+			chunk(delta(toolCall("", '"README.md"}'))),
+			chunk(delta({}, "tool_calls")),
+			chunk([], finalUsage),
+			"data: [DONE]",
+		];
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode(lines.map((line) => `${line}\n\n`).join("")));
+				controller.close();
+			},
+		});
+
+		resetCacheUsageForTests();
+		let cacheRecords = 0;
+		const listener = onDidChangeCacheUsage((record) => {
+			if (record.modelId === "step-5") {
+				cacheRecords += 1;
+			}
+		});
+		const parts: vscode.LanguageModelResponsePart2[] = [];
+		try {
+			await new OpenaiApi("step-5").processStreamingResponse(
+				stream,
+				{ report: (part) => parts.push(part) },
+				cancellationToken()
+			);
+		} finally {
+			listener.dispose();
+		}
+
+		const thinking = parts
+			.filter((part): part is vscode.LanguageModelThinkingPart => part instanceof vscode.LanguageModelThinkingPart)
+			.map((part) => (Array.isArray(part.value) ? part.value.join("") : part.value))
+			.join("");
+		const text = parts
+			.filter((part): part is vscode.LanguageModelTextPart => part instanceof vscode.LanguageModelTextPart)
+			.map((part) => part.value)
+			.join("");
+		const toolCalls = parts.filter(
+			(part): part is vscode.LanguageModelToolCallPart => part instanceof vscode.LanguageModelToolCallPart
+		);
+		const usageParts = parts.filter(
+			(part): part is vscode.LanguageModelDataPart =>
+				part instanceof vscode.LanguageModelDataPart && part.mimeType === COPILOT_USAGE_MIME
+		);
+
+		assert.strictEqual(thinking, "Plan the read.");
+		assert.strictEqual(text.trim(), "I will read the file.");
+		assert.strictEqual(toolCalls.length, 1);
+		assert.strictEqual(toolCalls[0].callId, "call_step_1");
+		assert.strictEqual(toolCalls[0].name, "read_file");
+		assert.deepStrictEqual(toolCalls[0].input, { path: "README.md" });
+		assert.strictEqual(usageParts.length, 1);
+		assert.deepStrictEqual(JSON.parse(new TextDecoder().decode(usageParts[0].data)), {
+			prompt_tokens: 3113,
+			completion_tokens: 45,
+			total_tokens: 3158,
+			prompt_tokens_details: { cached_tokens: 3072 },
+			completion_tokens_details: { reasoning_tokens: 1 },
+		});
+		assert.strictEqual(cacheRecords, 1);
 	});
 
 	test("emits final message content from OpenAI-compatible stream chunks", async () => {

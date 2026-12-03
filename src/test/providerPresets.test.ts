@@ -78,6 +78,16 @@ suite("providerPresets", () => {
 		assert.strictEqual(preset.apiMode, "openai");
 	});
 
+	test("includes StepFun OpenAI-compatible preset", () => {
+		const preset = PROVIDER_PRESETS.find((item) => item.id === "stepfun");
+
+		assert.ok(preset);
+		assert.strictEqual(preset.label, "StepFun");
+		assert.strictEqual(preset.provider, "stepfun");
+		assert.strictEqual(preset.baseUrl, "https://api.stepfun.ai/step_plan/v1");
+		assert.strictEqual(preset.apiMode, "openai");
+	});
+
 	test("includes MiniMax Anthropic-compatible preset", () => {
 		const preset = PROVIDER_PRESETS.find((item) => item.id === "minimax-anthropic");
 

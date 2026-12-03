@@ -6,6 +6,7 @@ import {
 	buildFireworksBillingUsageEndpoint,
 	buildKimiBalanceEndpoint,
 	buildLiteLLMKeyInfoEndpoint,
+	buildStepFunUsageEndpoint,
 	buildTokenRouterWalletEndpoint,
 	formatDuration,
 	getProviderUsageAdapter,
@@ -24,6 +25,7 @@ import {
 	parseLiteLLMKeyInfo,
 	parseOpenAICosts,
 	parseOpenAICodexUsage,
+	parseStepFunPlanUsage,
 	parseXaiGrokUsage,
 	parseTokenRouterWallet,
 	providerRequiresUsageApiKey,
@@ -237,6 +239,111 @@ suite("providerUsage", () => {
 			"MiniMax-M*: 1.3K left / 1.5K (15.2% used), resets in 1h 59m",
 			"MiniMax-M* weekly: 13K left / 15K (13.3% used), resets in 2d 20h",
 		]);
+	});
+
+	test("detects StepFun usage adapters by provider and exact host", () => {
+		assert.strictEqual(getProviderUsageAdapter("stepfun", "https://api.stepfun.ai/step_plan/v1"), "stepfun");
+		assert.strictEqual(getProviderUsageAdapter("stepfun"), "stepfun");
+		assert.strictEqual(getProviderUsageAdapter("custom", "https://api.stepfun.ai/v1"), "stepfun");
+		assert.strictEqual(getProviderUsageAdapter("custom", "https://api.stepfun.com/step_plan/v1"), "stepfun");
+		assert.strictEqual(getProviderUsageAdapter("custom", "https://api.stepfun.ai.evil.example/v1"), undefined);
+		assert.strictEqual(getProviderUsageAdapter("openai-compatible", "https://api.stepfun.ai/step_plan/v1"), undefined);
+		assert.strictEqual(getProviderUsageAdapter("openai-compatible", "https://api.stepfun.com/v1"), undefined);
+		assert.strictEqual(providerRequiresUsageApiKey("stepfun"), false);
+	});
+
+	test("builds the StepFun Step Plan usage endpoint from the base URL site", () => {
+		assert.strictEqual(
+			buildStepFunUsageEndpoint("https://api.stepfun.ai/step_plan/v1"),
+			"https://api.stepfun.ai/step_plan/v1/usage"
+		);
+		assert.strictEqual(buildStepFunUsageEndpoint("https://api.stepfun.ai/v1"), "https://api.stepfun.ai/step_plan/v1/usage");
+		assert.strictEqual(
+			buildStepFunUsageEndpoint("https://api.stepfun.com/step_plan/v1"),
+			"https://api.stepfun.com/step_plan/v1/usage"
+		);
+		assert.strictEqual(buildStepFunUsageEndpoint("https://api.stepfun.com/v1"), "https://api.stepfun.com/step_plan/v1/usage");
+		assert.strictEqual(buildStepFunUsageEndpoint(), "https://api.stepfun.ai/step_plan/v1/usage");
+		assert.strictEqual(
+			buildStepFunUsageEndpoint("https://gateway.example.com/v1"),
+			"https://api.stepfun.ai/step_plan/v1/usage"
+		);
+	});
+
+	test("parses StepFun Step Plan credit buckets", () => {
+		const result = parseStepFunPlanUsage(stepFunPlanUsagePayload());
+
+		assert.strictEqual(
+			result.summary,
+			"Step Plan Token-Plus-月付-官方原价: 983,000,000 of 1,600,000,000 Credits remaining (38.6% used)"
+		);
+		assert.deepStrictEqual(result.details, [
+			"Plan: Token-Plus-月付-官方原价",
+			"subscription bucket: 983,000,000 of 1,600,000,000 Credits remaining (38.6% used), expires 2026-01-31T16:00:00.000Z",
+			"Subscription expires: 2026-01-31T16:00:00.000Z",
+		]);
+	});
+
+	test("reports blocked and empty StepFun Step Plan quotas", () => {
+		const blockedPayload = stepFunPlanUsagePayload();
+		Object.assign(blockedPayload.quota, { allowed: false, reason: "plan expired" });
+		const blocked = parseStepFunPlanUsage(blockedPayload);
+		assert.strictEqual(
+			blocked.summary,
+			"Step Plan Token-Plus-月付-官方原价: 983,000,000 of 1,600,000,000 Credits remaining (38.6% used); calls blocked: plan expired"
+		);
+		assert.strictEqual(blocked.details.at(-1), "Calls blocked: plan expired");
+
+		const empty = parseStepFunPlanUsage({
+			schema_version: 1,
+			quota: { state: "known", allowed: false, reason: "no active plan", windows: [], credit_buckets: [] },
+		});
+		assert.strictEqual(empty.summary, "No Step Plan quota reported (no active plan)");
+		assert.deepStrictEqual(empty.details, ["No credit buckets returned.", "Calls blocked: no active plan"]);
+
+		const missing = parseStepFunPlanUsage({ quota: { state: "known", allowed: true, reason: null } });
+		assert.strictEqual(missing.summary, "No Step Plan quota reported");
+		assert.deepStrictEqual(missing.details, ["No credit buckets returned."]);
+	});
+
+	test("rejects malformed StepFun usage responses", () => {
+		assert.throws(() => parseStepFunPlanUsage([]), /StepFun Step Plan usage response must be an object/);
+		assert.throws(() => parseStepFunPlanUsage({ plan: {} }), /StepFun Step Plan quota must be an object/);
+		const badTotal = stepFunPlanUsagePayload();
+		badTotal.quota.credit_buckets[0].total = "unlimited";
+		assert.throws(() => parseStepFunPlanUsage(badTotal), /StepFun credit bucket total must be a number/);
+	});
+
+	test("checks StepFun Step Plan usage with the provider key", async () => {
+		const originalFetch = globalThis.fetch;
+		const requests: { url: string; method?: string; headers: Record<string, string> }[] = [];
+		globalThis.fetch = (async (input, init) => {
+			requests.push({
+				url: String(input),
+				method: init?.method,
+				headers: (init?.headers ?? {}) as Record<string, string>,
+			});
+			return jsonResponse(stepFunPlanUsagePayload());
+		}) as typeof fetch;
+
+		try {
+			const result = await checkProviderUsage({
+				provider: "stepfun",
+				baseUrl: "https://api.stepfun.ai/step_plan/v1",
+				apiKey: "stepfun-key",
+			});
+			assert.strictEqual(result.adapter, "stepfun");
+			assert.strictEqual(
+				result.summary,
+				"Step Plan Token-Plus-月付-官方原价: 983,000,000 of 1,600,000,000 Credits remaining (38.6% used)"
+			);
+			assert.strictEqual(requests.length, 1);
+			assert.strictEqual(requests[0].url, "https://api.stepfun.ai/step_plan/v1/usage");
+			assert.strictEqual(requests[0].method, "GET");
+			assert.strictEqual(requests[0].headers.Authorization, "Bearer stepfun-key");
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
 	});
 
 	test("parses OpenAI organization costs", () => {
@@ -1015,6 +1122,37 @@ suite("providerUsage", () => {
 		assert.strictEqual(formatDuration(-1), "now");
 	});
 });
+
+function stepFunPlanUsagePayload() {
+	return {
+		schema_version: 1,
+		observed_at_ms: 1767196800000,
+		scope: "personal_account",
+		account: { id: "123456789012345678" },
+		plan: {
+			state: "known",
+			family: "token",
+			name: "Token-Plus-月付-官方原价",
+			subscription: { id: "123456", expires_at_ms: 1769875200000 },
+		},
+		quota: {
+			state: "known",
+			allowed: true,
+			reason: null as string | null,
+			windows: [],
+			credit_buckets: [
+				{
+					type: "subscription",
+					total: "1600000000",
+					remaining: "983000000",
+					used_percent: 38.5625,
+					resets_at_ms: null,
+					expires_at_ms: 1769875200000,
+				},
+			],
+		},
+	};
+}
 
 function jsonResponse(value: unknown, status = 200): Response {
 	return new Response(JSON.stringify(value), {

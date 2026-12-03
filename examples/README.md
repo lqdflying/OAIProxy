@@ -17,10 +17,11 @@ The provider IDs match OAIProxy's built-in presets:
 | `fireworks.jsonc` | `fireworks` | `openai` |
 | `zai-glm.jsonc` | `zai` | `openai` |
 | `mimo.jsonc` | `mimo` | `openai` |
+| `stepfun.jsonc` | `stepfun` | `openai` |
 | `minimax-openai.jsonc` | `minimax` | `openai` |
 | `minimax-anthropic.jsonc` | `minimax-anthropic` | `anthropic` |
 
-Normal provider API keys are stored by the extension as `oaicopilot.apiKey.<provider>`, not inside these snippets. TokenRouter keys use `oaicopilot.apiKey.tokenrouter`; its usage row uses a separate Management Key stored as `oaicopilot.usageApiKey.tokenrouter` and queries the Management API self-wallet endpoint. Fireworks usage checks reuse the normal provider key. For OpenAI and Anthropic usage/cost checks, enter the separate admin key in the configuration UI's `Usage Key` field; it is stored separately as `oaicopilot.usageApiKey.<provider>`.
+Normal provider API keys are stored by the extension as `oaicopilot.apiKey.<provider>`, not inside these snippets. TokenRouter keys use `oaicopilot.apiKey.tokenrouter`; its usage row uses a separate Management Key stored as `oaicopilot.usageApiKey.tokenrouter` and queries the Management API self-wallet endpoint. Fireworks and StepFun usage checks reuse the normal provider key. For OpenAI and Anthropic usage/cost checks, enter the separate admin key in the configuration UI's `Usage Key` field; it is stored separately as `oaicopilot.usageApiKey.<provider>`.
 
 ## LiteLLM / Nube
 

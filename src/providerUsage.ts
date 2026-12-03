@@ -10,6 +10,7 @@ export type ProviderUsageAdapter =
 	| "minimax"
 	| "openai"
 	| "openai-codex"
+	| "stepfun"
 	| "xai"
 	| "tokenrouter";
 
@@ -69,6 +70,7 @@ const DEEPSEEK_BALANCE_ENDPOINT = "https://api.deepseek.com/user/balance";
 const KIMI_BALANCE_ENDPOINT = "https://api.moonshot.ai/v1/users/me/balance";
 const KIMI_CN_BALANCE_ENDPOINT = "https://api.moonshot.cn/v1/users/me/balance";
 const MINIMAX_TOKEN_PLAN_ENDPOINT = "https://api.minimax.io/v1/token_plan/remains";
+const STEPFUN_STEP_PLAN_USAGE_ENDPOINT = "https://api.stepfun.ai/step_plan/v1/usage";
 const OPENAI_COSTS_ENDPOINT = "https://api.openai.com/v1/organization/costs";
 const ANTHROPIC_COST_REPORT_ENDPOINT = "https://api.anthropic.com/v1/organizations/cost_report";
 const ANTHROPIC_ANALYTICS_COST_ENDPOINT = "https://api.anthropic.com/v1/organizations/analytics/cost";
@@ -238,6 +240,13 @@ export function getProviderUsageAdapter(provider: string, baseUrl?: string): Pro
 		return "minimax";
 	}
 	if (
+		normalizedProvider === "stepfun" ||
+		hasHostname(baseUrl, "api.stepfun.ai") ||
+		hasHostname(baseUrl, "api.stepfun.com")
+	) {
+		return "stepfun";
+	}
+	if (
 		normalizedProvider === "anthropic" ||
 		normalizedProvider === "claude" ||
 		hasHostname(baseUrl, "api.anthropic.com")
@@ -274,6 +283,10 @@ export async function checkProviderUsage(request: ProviderUsageRequest): Promise
 	} else if (adapter === "minimax") {
 		parsed = parseMiniMaxTokenPlan(
 			await fetchJson(MINIMAX_TOKEN_PLAN_ENDPOINT, "MiniMax", bearerHeaders(request.apiKey))
+		);
+	} else if (adapter === "stepfun") {
+		parsed = parseStepFunPlanUsage(
+			await fetchJson(buildStepFunUsageEndpoint(request.baseUrl), "StepFun", bearerHeaders(request.apiKey))
 		);
 	} else if (adapter === "openai") {
 		parsed = parseOpenAICosts(await fetchJson(buildOpenAICostsEndpoint(), "OpenAI", bearerHeaders(request.apiKey)));
@@ -347,6 +360,15 @@ export function buildTokenRouterWalletEndpoint(_baseUrl?: string): string {
 
 export function buildKimiBalanceEndpoint(baseUrl?: string): string {
 	return hasHostname(baseUrl, "api.moonshot.cn") ? KIMI_CN_BALANCE_ENDPOINT : KIMI_BALANCE_ENDPOINT;
+}
+
+export function buildStepFunUsageEndpoint(baseUrl?: string): string {
+	const url = parseHttpsUrl(baseUrl);
+	// The key is only ever sent to a StepFun host; anything else falls back to the preset's Step Plan endpoint.
+	if (!url || (url.hostname !== "api.stepfun.ai" && url.hostname !== "api.stepfun.com")) {
+		return STEPFUN_STEP_PLAN_USAGE_ENDPOINT;
+	}
+	return `${url.origin}/step_plan/v1/usage`;
 }
 
 export function parseDeepSeekBalance(payload: unknown): ParsedProviderUsage {
@@ -635,6 +657,58 @@ export function parseMiniMaxTokenPlan(payload: unknown): ParsedProviderUsage {
 	return {
 		summary,
 		details,
+	};
+}
+
+export function parseStepFunPlanUsage(payload: unknown): ParsedProviderUsage {
+	const obj = asRecord(payload, "StepFun Step Plan usage response");
+	const quota = asRecord(obj.quota, "StepFun Step Plan quota");
+	const plan = optionalRecord(obj.plan);
+	const planName = optionalString(plan?.name);
+	const subscriptionExpiresAt = formatTimestampMs(optionalRecord(plan?.subscription)?.expires_at_ms);
+	const reason = optionalString(quota.reason);
+	const blocked = quota.allowed === false;
+	// The response for an account without a plan is undocumented, so missing buckets are reported rather than rejected.
+	const buckets =
+		quota.credit_buckets === undefined || quota.credit_buckets === null
+			? []
+			: asArray(quota.credit_buckets, "StepFun credit_buckets");
+
+	const rows = buckets.map((item) => {
+		const bucket = asRecord(item, "StepFun credit bucket");
+		const type = optionalString(bucket.type) ?? "credit";
+		const total = asNumber(bucket.total, "StepFun credit bucket total");
+		const remaining = asNumber(bucket.remaining, "StepFun credit bucket remaining");
+		const usedPercent = optionalNumber(bucket.used_percent, "StepFun credit bucket used_percent");
+		const used = usedPercent !== undefined ? `${trimFixed(usedPercent, 1)}%` : formatPercent(total - remaining, total);
+		const resetsAt = formatTimestampMs(bucket.resets_at_ms);
+		const expiresAt = formatTimestampMs(bucket.expires_at_ms);
+		const quotaText = `${formatCredits(remaining)} of ${formatCredits(total)} Credits remaining (${used} used)`;
+		return {
+			quotaText,
+			detail: `${type} bucket: ${quotaText}${resetsAt ? `, resets ${resetsAt}` : ""}${
+				expiresAt ? `, expires ${expiresAt}` : ""
+			}`,
+		};
+	});
+
+	const label = planName ? `Step Plan ${planName}` : "Step Plan";
+	let summary =
+		rows.length === 0
+			? `No Step Plan quota reported${reason ? ` (${reason})` : ""}`
+			: `${label}: ${rows[0].quotaText}${rows.length > 1 ? `; +${rows.length - 1} more` : ""}`;
+	if (blocked && rows.length > 0) {
+		summary += `; calls blocked${reason ? `: ${reason}` : ""}`;
+	}
+
+	return {
+		summary,
+		details: [
+			...(planName ? [`Plan: ${planName}`] : []),
+			...(rows.length > 0 ? rows.map((row) => row.detail) : ["No credit buckets returned."]),
+			...(subscriptionExpiresAt ? [`Subscription expires: ${subscriptionExpiresAt}`] : []),
+			...(blocked ? [`Calls blocked: ${reason ?? "no reason reported"}`] : []),
+		],
 	};
 }
 
@@ -1000,6 +1074,14 @@ function formatPercent(used: number, total: number): string {
 function trimFixed(value: number, digits = 1): string {
 	const fixed = value.toFixed(digits);
 	return fixed.replace(/\.?0+$/, "");
+}
+
+function formatCredits(value: number): string {
+	return value.toLocaleString("en-US");
+}
+
+function formatTimestampMs(value: unknown): string | undefined {
+	return typeof value === "number" && Number.isFinite(value) ? new Date(value).toISOString() : undefined;
 }
 
 function bearerHeaders(apiKey: string): Record<string, string> {

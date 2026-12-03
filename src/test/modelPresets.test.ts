@@ -481,6 +481,36 @@ suite("modelPresets", () => {
 		assert.strictEqual(preset.model.prompt_cache, undefined);
 	});
 
+	test("contains StepFun Step 5 quick setup preset", () => {
+		const preset = MODEL_PRESETS.find((item) => item.id === "stepfun-step-5");
+
+		assert.ok(preset);
+		assert.strictEqual(preset.label, "Step 5");
+		assert.strictEqual(preset.providerPresetId, "stepfun");
+		assert.strictEqual(preset.category, "latest");
+		assert.deepStrictEqual(preset.tags, ["StepFun", "Code", "Vision", "Reasoning", "Tools", "Prompt Cache"]);
+		assert.strictEqual(preset.model.id, "step-5");
+		assert.ok(preset.model._comment?.includes("https://platform.stepfun.ai/docs/en/guides/models/step-5"));
+		assert.ok(
+			preset.model._comment?.includes("https://platform.stepfun.ai/docs/en/step-plan/integrations/reasoning-api")
+		);
+		assert.strictEqual(preset.model.displayName, "Step 5");
+		assert.strictEqual(preset.model.owned_by, "stepfun");
+		assert.strictEqual(preset.model.baseUrl, "https://api.stepfun.ai/step_plan/v1");
+		assert.strictEqual(preset.model.apiMode, "openai");
+		assert.strictEqual(preset.model.vision, true);
+		assert.strictEqual(preset.model.context_length, 1024000);
+		assert.strictEqual(preset.model.max_tokens, 64000);
+		assert.strictEqual(preset.model.max_completion_tokens, undefined);
+		assert.strictEqual(preset.model.reasoning_effort, "high");
+		assert.deepStrictEqual(preset.model.supported_reasoning_efforts, ["low", "medium", "high", "xhigh", "max"]);
+		assert.strictEqual(preset.model.default_reasoning_effort, "high");
+		assert.strictEqual(preset.model.toolCalling, true);
+		assert.strictEqual(preset.model.thinking, undefined);
+		assert.strictEqual(preset.model.prompt_cache, undefined);
+		assert.strictEqual(preset.model.include_reasoning_in_request, undefined);
+	});
+
 	test("contains Kimi K2.7 Code quick setup preset", () => {
 		const preset = MODEL_PRESETS.find((item) => item.id === "kimi-k2-7-code");
 

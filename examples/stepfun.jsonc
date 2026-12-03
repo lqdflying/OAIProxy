@@ -1,0 +1,19 @@
+{
+    "oaicopilot.models": [
+        {
+            "id": "step-5",
+            "_comment": "Sample based on the official StepFun Step 5 model guide and Step Plan reasoning API guide: https://platform.stepfun.ai/docs/en/guides/models/step-5 and https://platform.stepfun.ai/docs/en/step-plan/integrations/reasoning-api. This sample uses the international Step Plan endpoint; China-site Step Plan keys use https://api.stepfun.com/step_plan/v1.",
+            "displayName": "Step 5",
+            "owned_by": "stepfun",
+            "baseUrl": "https://api.stepfun.ai/step_plan/v1",
+            "apiMode": "openai",
+            "vision": true,
+            "context_length": 1024000,
+            "max_tokens": 64000,
+            "reasoning_effort": "high",
+            "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+            "default_reasoning_effort": "high",
+            "toolCalling": true,
+        },
+    ],
+}

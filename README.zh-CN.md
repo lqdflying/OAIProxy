@@ -4,7 +4,7 @@
 
 # OAIProxy
 
-**自维护的 VS Code 扩展，用于在 GitHub Copilot Chat 中使用 Azure Foundry/OpenAI/Ollama/Anthropic/Gemini API 供应商，并内置 Azure Foundry、OpenAI、TokenRouter、Anthropic、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo、MiniMax 预设** 🔥
+**自维护的 VS Code 扩展，用于在 GitHub Copilot Chat 中使用 Azure Foundry/OpenAI/Ollama/Anthropic/Gemini API 供应商，并内置 Azure Foundry、OpenAI、TokenRouter、Anthropic、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo、StepFun、MiniMax 预设** 🔥
 
 [English](README.md) | 简体中文
 
@@ -15,7 +15,7 @@
 ![OAIProxy 配置界面示例](assets/OAIProxy-Sample.png)
 
 ## 特性
-- **多 API 支持**：Azure Foundry/OpenAI/Ollama/Anthropic/Gemini API，并内置 Azure Foundry 直连卡片及 TokenRouter、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo、MiniMax、ModelScope、SiliconFlow 等预设
+- **多 API 支持**：Azure Foundry/OpenAI/Ollama/Anthropic/Gemini API，并内置 Azure Foundry 直连卡片及 TokenRouter、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo、StepFun、MiniMax、ModelScope、SiliconFlow 等预设
 - **视觉模型**：完整支持图像理解能力
 - **视觉桥接**：在纯文本模型中使用图像 — OAIProxy 通过配置的视觉模型自动描述图像，并采用 LRU 缓存
 - **思维链标签支持**：在所有供应商（OpenAI、Ollama、Gemini、Anthropic）中无缝显示模型思维/推理模块
@@ -23,7 +23,7 @@
 - **高级配置**：灵活的对话请求选项，支持思维链/推理控制
 - **多供应商管理**：同时配置多个供应商模型，自动管理各供应商 API 密钥
 - **模型连接测试**：在 Model Management 中测试单个已配置模型，或最多并行运行四个测试，并使用模型真实保存的请求配置
-- **供应商用量检查**：在独立的 Provider Usage Check 表格中查看 Fireworks 当月无服务器 token、DeepSeek/Kimi 余额、TokenRouter Management Key 账户余额、MiniMax token 套餐剩余额度，以及 OpenAI/Anthropic 当月费用用量；Z.AI 和小米 MiMo 在没有公开 API key 用量端点时会显示为暂不可用
+- **供应商用量检查**：在独立的 Provider Usage Check 表格中查看 Fireworks 当月无服务器 token、DeepSeek/Kimi 余额、TokenRouter Management Key 账户余额、MiniMax token 套餐剩余额度、StepFun Step Plan Credits，以及 OpenAI/Anthropic 当月费用用量；Z.AI 和小米 MiMo 在没有公开 API key 用量端点时会显示为暂不可用
 - **同模型多配置**：为同一模型定义不同参数配置（如 GLM-4.6 开启/关闭思维链）
 - **可视化配置界面**：直观的界面管理供应商和模型
 - **自动重试**：处理 API 错误（429、500、502、503、504），支持指数退避
@@ -91,7 +91,7 @@ OAuth 卡片使用独立供应商 `openai-oauth` 和 `https://chatgpt.com/backen
 
 Model Management 提供每个模型的 `Test` 操作和并行的 `Test all` 操作。每次测试都会通过模型保存的供应商、API 模式、自定义请求头和高级参数发送一条小型真实推理请求，因此可能产生少量供应商用量。
 
-独立的 Provider Usage Check 表格会动态列出已配置且支持用量检查的供应商，并按余额、token、token 套餐或费用用量展示结果。Fireworks 账户发现和当月无服务器 token 检查复用普通 Fireworks API key。OpenAI 和 Anthropic 的用量/admin key 会与聊天 API key 分开保存。Anthropic 费用使用 Usage and Cost Analytics API（`/v1/organizations/analytics/cost`），当该导出尚无数据时回退到旧版 cost report；分析数据大约每 4 小时刷新一次，因此最近几小时的支出由回退路径显示。TokenRouter 使用单独的 Management Key，并通过 Management API self-wallet 端点显示账户余额。Z.AI 和小米 MiMo 条目会显示不可用原因，因为当前公开文档未提供 API key 用量或余额端点。
+独立的 Provider Usage Check 表格会动态列出已配置且支持用量检查的供应商，并按余额、token、token 套餐或费用用量展示结果。Fireworks 账户发现和当月无服务器 token 检查复用普通 Fireworks API key。StepFun 用量检查复用普通 StepFun 供应商 API key，并通过 `GET /step_plan/v1/usage` 读取 Step Plan Credits。OpenAI 和 Anthropic 的用量/admin key 会与聊天 API key 分开保存。Anthropic 费用使用 Usage and Cost Analytics API（`/v1/organizations/analytics/cost`），当该导出尚无数据时回退到旧版 cost report；分析数据大约每 4 小时刷新一次，因此最近几小时的支出由回退路径显示。TokenRouter 使用单独的 Management Key，并通过 Management API self-wallet 端点显示账户余额。Z.AI 和小米 MiMo 条目会显示不可用原因，因为当前公开文档未提供 API key 用量或余额端点。
 
 → [完整配置指南](doc/configuration.zh-CN.md)
 
@@ -99,7 +99,7 @@ Model Management 提供每个模型的 `Test` 操作和并行的 `Test all` 操�
 
 支持八种 API 协议：`azure-foundry`（使用 `api-key` 的 Azure Foundry 直连 Chat Completions）、`openai`、`openai-compatible`（通用 OpenAI 兼容网关，按 chathub 的请求整形规则发送）、`litellm`、`openai-responses`、`ollama`、`anthropic` 和 `gemini`。通过 `apiMode` 参数为每个模型指定。
 
-TokenRouter、Fireworks、Kimi、DeepSeek、Z.AI GLM 和小米 MiMo 使用现有 `openai` 模式，因为它们的托管 API 与 OpenAI 格式兼容。MiniMax 同时支持 `openai` 和 `anthropic` 模式；MiniMax 推荐在 M3 思维链和交错思维工作流中使用 Anthropic 兼容端点。
+TokenRouter、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo 和 StepFun 使用现有 `openai` 模式，因为它们的托管 API 与 OpenAI 格式兼容。MiniMax 同时支持 `openai` 和 `anthropic` 模式；MiniMax 推荐在 M3 思维链和交错思维工作流中使用 Anthropic 兼容端点。
 
 → [完整多 API 指南](doc/configuration.zh-CN.md#多-api-模式)
 
@@ -114,6 +114,12 @@ Azure Foundry 自动且尽力执行模型 prompt caching。OAIProxy 不会为这
 Fireworks 作为一级供应商使用 `https://api.fireworks.ai/inference/v1` 和完整模型 ID，例如 `accounts/fireworks/models/deepseek-v4-pro`、`accounts/fireworks/models/kimi-k2p7-code` 和 `accounts/fireworks/models/glm-5p2`。Quick Setup 中的 Fireworks 托管卡片与原始 DeepSeek、Kimi 和 Z.AI 卡片分别保留。
 
 Fireworks 默认启用 prompt caching。OAIProxy 添加稳定的 `user` affinity 值以改善缓存路由，并从 OpenAI 兼容 usage 响应中读取缓存 token 遥测。Fireworks 用量检查通过公开账户 API 发现账户并报告当月无服务器输入/输出 token；HTTP 端点目前不提供计价费用总额。
+
+## StepFun
+
+StepFun 预设和 **Step 5** Quick Setup 卡片（`step-5`）使用国际站 Step Plan 端点 `https://api.stepfun.ai/step_plan/v1` 和 Step Plan API key，密钥保存为 `stepfun` 供应商密钥（`oaicopilot.apiKey.stepfun`）。中国站 Step Plan key 使用 `https://api.stepfun.com/step_plan/v1`；两个站点的 key 不能互用。
+
+`step-5` 支持 1,024,000 token 上下文、`max_tokens: 64000`、图像输入和工具调用。Thinking Effort 提供 `low`、`medium`、`high`、`xhigh` 和 `max`，默认选择 `high`。Prompt caching 由供应商自动管理，OAIProxy 不发送任何缓存字段。用量检查通过 `GET /step_plan/v1/usage` 读取 Step Plan Credits。参见 [Step 5 模型指南](https://platform.stepfun.ai/docs/en/guides/models/step-5) 和 [Step Plan 推理 API 指南](https://platform.stepfun.ai/docs/en/step-plan/integrations/reasoning-api)。完整配置见 `examples/stepfun.jsonc`。
 
 ## TokenRouter
 
@@ -167,7 +173,7 @@ VS Code 1.120+ 在模型选择器中提供按模型的 Thinking Effort 下拉菜
 
 ## Prompt / KV 缓存
 
-OAIProxy 会在结构化日志中显示供应商缓存命中情况，并在支持的地方应用安全的缓存请求参数。OpenAI 官方端点默认获得稳定的 `prompt_cache_key`；Fireworks 获得稳定的 `user` affinity 值；Anthropic 兼容的 `cache_control` 写入需要通过 `prompt_cache.anthropic.enabled` 或显式 VS Code `cache_control` 消息片段启用。Azure Foundry、DeepSeek、小米 MiMo、MiniMax OpenAI 模式和 Gemini 使用供应商自动/隐式缓存。
+OAIProxy 会在结构化日志中显示供应商缓存命中情况，并在支持的地方应用安全的缓存请求参数。OpenAI 官方端点默认获得稳定的 `prompt_cache_key`；Fireworks 获得稳定的 `user` affinity 值；Anthropic 兼容的 `cache_control` 写入需要通过 `prompt_cache.anthropic.enabled` 或显式 VS Code `cache_control` 消息片段启用。Azure Foundry、DeepSeek、小米 MiMo、StepFun、MiniMax OpenAI 模式和 Gemini 使用供应商自动/隐式缓存。
 
 OpenAI `previous_response_id` 仅用于会话状态；OpenAI 仍会在响应链中计费历史输入 token。使用 `oaicopilot.logLevel: "info"` 或 `"debug"`，并查看 `cache.usage` 日志来验证实际缓存读取/命中。
 

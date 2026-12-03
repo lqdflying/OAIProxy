@@ -143,7 +143,7 @@ Mixed configuration with multiple API modes:
 - The `apiMode` parameter defaults to `"openai"` if not specified.
 - Azure Foundry uses `apiMode: "azure-foundry"`, its direct `...services.ai.azure.com/openai/v1` endpoint, and the `api-key` header. Configure the URL and key in Provider Management.
 - LiteLLM Proxy uses `apiMode: "litellm"` when provider-specific parameters must be sent in the literal `extra_body` field.
-- Fireworks, Kimi, DeepSeek, Z.AI GLM, and Xiaomi MiMo use `apiMode: "openai"` through their OpenAI-compatible chat completions APIs.
+- Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, and StepFun use `apiMode: "openai"` through their OpenAI-compatible chat completions APIs.
 - MiniMax supports both `apiMode: "openai"` and `apiMode: "anthropic"` for M-series models. MiniMax recommends the Anthropic-compatible M3 endpoint for thinking and interleaved-thinking workflows.
 - When using `ollama` mode, OAIProxy still needs a stored API key value. Use `ollama` as a placeholder for local Ollama if you do not want an `Authorization` header to be sent; any other value is sent as a bearer token.
 - Each API mode uses different message conversion logic internally to match provider-specific formats (tools, images, thinking).
@@ -163,7 +163,7 @@ Mixed configuration with multiple API modes:
 
 ### Provider Presets
 
-The configuration UI lists Azure Foundry first, then OpenAI API key, OpenAI OAuth/Codex, OpenAI Compatible, TokenRouter, Anthropic, Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, and MiniMax providers. Azure Foundry stores its key as `oaicopilot.apiKey.azure-foundry`; its two Quick Setup cards use `Kimi-K2.6` and `DeepSeek-V4-Pro`.
+The configuration UI lists Azure Foundry first, then OpenAI API key, OpenAI OAuth/Codex, OpenAI Compatible, TokenRouter, Anthropic, Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, StepFun, and MiniMax providers. Azure Foundry stores its key as `oaicopilot.apiKey.azure-foundry`; its two Quick Setup cards use `Kimi-K2.6` and `DeepSeek-V4-Pro`.
 
 | Provider | Provider ID | Base URL | API Mode |
 |---|---|---|---|
@@ -178,10 +178,11 @@ The configuration UI lists Azure Foundry first, then OpenAI API key, OpenAI OAut
 | Fireworks AI | `fireworks` | `https://api.fireworks.ai/inference/v1` | `openai` |
 | Z.AI / Zhipu AI | `zai` | `https://api.z.ai/api/coding/paas/v4` | `openai` |
 | Xiaomi MiMo | `mimo` | `https://api.xiaomimimo.com/v1` | `openai` |
+| StepFun | `stepfun` | `https://api.stepfun.ai/step_plan/v1` | `openai` |
 | MiniMax (OpenAI) | `minimax` | `https://api.minimax.io/v1` | `openai` |
 | MiniMax (Anthropic) | `minimax-anthropic` | `https://api.minimax.io/anthropic` | `anthropic` |
 
-Settings snippets are available in `examples/openai-responses.jsonc`, `examples/openai-chat-completions.jsonc`, `examples/openai-compatible.jsonc`, `examples/tokenrouter.jsonc`, `examples/anthropic.jsonc`, `examples/fireworks.jsonc`, `examples/zai-glm.jsonc`, `examples/mimo.jsonc`, `examples/minimax-openai.jsonc`, and `examples/minimax-anthropic.jsonc`. xAI/Grok usage checks use the saved OAuth credential and report weekly subscription credit remaining. Fireworks usage checks reuse the normal provider key and report month-to-date serverless tokens across accessible accounts. OpenAI and Anthropic usage/cost checks require separate admin keys; enter those in the configuration UI's `Usage Key` field instead of adding them to `settings.json`. Anthropic cost reads the Usage and Cost Analytics API (`/v1/organizations/analytics/cost`, beta header `analytics-usage-cost-2026-08-24`, grouped by model) and falls back to the legacy `/v1/organizations/cost_report` when the analytics export has no rows yet; only the fallback reports spend from the last few hours, because the analytics export refreshes about every four hours. TokenRouter uses a separate Management Key in the `Usage Key` field and reports account credits from the Management API self-wallet endpoint. Azure Foundry inference keys do not expose usage/cost; use Azure Monitor or Cost Management with Azure RBAC. Z.AI and MiMo usage checks are shown as unavailable because their current public docs do not expose API-key usage or balance endpoints. OpenAI Compatible usage checks are also shown as unavailable because a generic gateway has no fixed public usage, balance, or cost endpoint.
+Settings snippets are available in `examples/openai-responses.jsonc`, `examples/openai-chat-completions.jsonc`, `examples/openai-compatible.jsonc`, `examples/tokenrouter.jsonc`, `examples/anthropic.jsonc`, `examples/fireworks.jsonc`, `examples/zai-glm.jsonc`, `examples/mimo.jsonc`, `examples/stepfun.jsonc`, `examples/minimax-openai.jsonc`, and `examples/minimax-anthropic.jsonc`. xAI/Grok usage checks use the saved OAuth credential and report weekly subscription credit remaining. Fireworks usage checks reuse the normal provider key and report month-to-date serverless tokens across accessible accounts. StepFun usage checks reuse the normal provider key and read Step Plan Credits from `GET /step_plan/v1/usage`. OpenAI and Anthropic usage/cost checks require separate admin keys; enter those in the configuration UI's `Usage Key` field instead of adding them to `settings.json`. Anthropic cost reads the Usage and Cost Analytics API (`/v1/organizations/analytics/cost`, beta header `analytics-usage-cost-2026-08-24`, grouped by model) and falls back to the legacy `/v1/organizations/cost_report` when the analytics export has no rows yet; only the fallback reports spend from the last few hours, because the analytics export refreshes about every four hours. TokenRouter uses a separate Management Key in the `Usage Key` field and reports account credits from the Management API self-wallet endpoint. Azure Foundry inference keys do not expose usage/cost; use Azure Monitor or Cost Management with Azure RBAC. Z.AI and MiMo usage checks are shown as unavailable because their current public docs do not expose API-key usage or balance endpoints. OpenAI Compatible usage checks are also shown as unavailable because a generic gateway has no fixed public usage, balance, or cost endpoint.
 
 ### OpenAI GPT-6.2 Astra
 
@@ -224,6 +225,12 @@ The Provider Usage Check table reports Codex quota windows through the OpenClaw-
 Use full Fireworks model IDs with the `https://api.fireworks.ai/inference/v1` base URL. The built-in Quick Setup cards currently cover `accounts/fireworks/models/deepseek-v4-pro`, `accounts/fireworks/models/kimi-k2p7-code`, and `accounts/fireworks/models/glm-5p2`.
 
 Fireworks enables prompt caching upstream. OAIProxy sends a stable `user` affinity value when prompt caching is enabled and preserves returned reasoning content in follow-up requests. The GLM-5.2 preset exposes the documented distinct reasoning choices `none`, `high`, and `max` in VS Code's Thinking Effort control, with `max` as the model default. Provider Usage Check uses the public accounts and `billingUsage` APIs with the normal Fireworks key.
+
+### StepFun
+
+The StepFun preset and the **Step 5** Quick Setup card (`step-5`) use the international Step Plan endpoint `https://api.stepfun.ai/step_plan/v1` with a Step Plan API key, stored as the `stepfun` provider key (`oaicopilot.apiKey.stepfun`). China-site Step Plan keys use `https://api.stepfun.com/step_plan/v1`; keys are not interchangeable between the two sites.
+
+The card saves `context_length: 1024000`, `max_tokens: 64000`, vision, and tool calling, following the [Step 5 model guide](https://platform.stepfun.ai/docs/en/guides/models/step-5) and the live `/v1/models` metadata. Thinking Effort offers `low`, `medium`, `high`, `xhigh`, and `max`, with `high` selected by default. Prompt caching is automatic and provider-managed ([prompt cache guide](https://platform.stepfun.ai/docs/en/guides/developer/prompt-cache)), so OAIProxy sends no `prompt_cache_key`, `prompt_cache`, or `thinking` fields. Provider Usage Check reads Step Plan Credits from `GET /step_plan/v1/usage` with the normal StepFun key. See `examples/stepfun.jsonc`.
 
 ### Z.AI GLM-5.2
 

@@ -1194,6 +1194,31 @@ export const MODEL_PRESETS: readonly ModelPreset[] = [
 		},
 	},
 	{
+		id: "stepfun-step-5",
+		label: "Step 5",
+		providerPresetId: "stepfun",
+		category: "latest",
+		tags: ["StepFun", "Code", "Vision", "Reasoning", "Tools", "Prompt Cache"],
+		description:
+			"StepFun's flagship 1M-context model for agentic coding and knowledge work, on the Step Plan subscription endpoint.",
+		model: {
+			id: "step-5",
+			_comment:
+				"Quick Setup defaults based on official StepFun docs: https://platform.stepfun.ai/docs/en/guides/models/step-5 (1M-token context, max_tokens up to 64K, image input, tool calling, reasoning_effort low/medium/high/xhigh/max) and https://platform.stepfun.ai/docs/en/step-plan/integrations/reasoning-api (Step Plan base URL). context_length and max_tokens follow the live /v1/models metadata for step-5 (max_input_tokens 1024000, max_output_tokens 64000). This card uses the international Step Plan endpoint; China-site Step Plan keys use https://api.stepfun.com/step_plan/v1. Prompt caching is automatic and provider-managed.",
+			displayName: "Step 5",
+			owned_by: "stepfun",
+			baseUrl: "https://api.stepfun.ai/step_plan/v1",
+			apiMode: "openai",
+			vision: true,
+			context_length: 1024000,
+			max_tokens: 64000,
+			reasoning_effort: "high",
+			supported_reasoning_efforts: ["low", "medium", "high", "xhigh", "max"],
+			default_reasoning_effort: "high",
+			toolCalling: true,
+		},
+	},
+	{
 		id: "minimax-m3-openai",
 		label: "MiniMax M3",
 		providerPresetId: "minimax",

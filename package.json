@@ -2,7 +2,7 @@
 	"name": "oaiproxy",
 	"publisher": "lqdflying",
 	"displayName": "OAIProxy",
-	"description": "Azure Foundry/OpenAI/LiteLLM/Ollama/Anthropic/Gemini/xAI provider for Copilot Chat, with Azure Foundry, OpenAI, OpenAI Codex OAuth, TokenRouter, Anthropic, Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, MiniMax, and Grok OAuth/API-key presets",
+	"description": "Azure Foundry/OpenAI/LiteLLM/Ollama/Anthropic/Gemini/xAI provider for Copilot Chat, with Azure Foundry, OpenAI, OpenAI Codex OAuth, TokenRouter, Anthropic, Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, StepFun, MiniMax, and Grok OAuth/API-key presets",
 	"icon": "assets/icon.png",
 	"keywords": [
 		"ai",
@@ -22,6 +22,7 @@
 		"glm",
 		"mimo",
 		"xiaomi",
+		"stepfun",
 		"minimax",
 		"ollama",
 		"anthropic",
@@ -203,7 +204,7 @@
 							},
 							"owned_by": {
 								"type": "string",
-								"description": "Model provider (e.g., 'tokenrouter', 'zai', 'openai', 'litellm', 'fireworks', 'kimi', 'deepseek', 'mimo', 'minimax')."
+								"description": "Model provider (e.g., 'tokenrouter', 'zai', 'openai', 'litellm', 'fireworks', 'kimi', 'deepseek', 'mimo', 'stepfun', 'minimax')."
 							},
 							"authMode": {
 								"type": "string",
@@ -215,11 +216,11 @@
 							},
 							"provider": {
 								"type": "string",
-								"description": "(Alias of owned_by) Model provider (e.g., 'tokenrouter', 'zai', 'openai', 'litellm', 'fireworks', 'kimi', 'deepseek', 'mimo', 'minimax')."
+								"description": "(Alias of owned_by) Model provider (e.g., 'tokenrouter', 'zai', 'openai', 'litellm', 'fireworks', 'kimi', 'deepseek', 'mimo', 'stepfun', 'minimax')."
 							},
 							"provide": {
 								"type": "string",
-								"description": "(Alias of owned_by) Model provider (e.g., 'tokenrouter', 'zai', 'openai', 'litellm', 'fireworks', 'kimi', 'deepseek', 'mimo', 'minimax')."
+								"description": "(Alias of owned_by) Model provider (e.g., 'tokenrouter', 'zai', 'openai', 'litellm', 'fireworks', 'kimi', 'deepseek', 'mimo', 'stepfun', 'minimax')."
 							},
 							"family": {
 								"type": "string",

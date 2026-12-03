@@ -143,7 +143,7 @@ VS Code Copilot 针对特定模型优化了系统提示词。[详细介绍](http
 - 未指定 `apiMode` 时默认为 `"openai"`。
 - Azure Foundry 使用 `apiMode: "azure-foundry"`、直连的 `...services.ai.azure.com/openai/v1` 端点和 `api-key` 请求头；URL 与密钥在 Provider Management 中配置。
 - LiteLLM Proxy 在需要通过字面量 `extra_body` 传递供应商参数时使用 `apiMode: "litellm"`。
-- Fireworks、Kimi、DeepSeek、Z.AI GLM 和小米 MiMo 通过其 OpenAI 兼容的 Chat Completions API 使用 `apiMode: "openai"`。
+- Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo 和 StepFun 通过其 OpenAI 兼容的 Chat Completions API 使用 `apiMode: "openai"`。
 - MiniMax 的 M 系列模型同时支持 `apiMode: "openai"` 和 `apiMode: "anthropic"`。MiniMax 推荐在 M3 思维链和交错思维工作流中使用 Anthropic 兼容端点。
 - 使用 `ollama` 模式时，OAIProxy 仍需要保存一个 API Key 值。如果本地 Ollama 不需要认证，请使用 `ollama` 作为占位值，这样不会发送 `Authorization` 请求头；其他任意值都会作为 bearer token 发送。
 - 每种 API 模式内部使用不同的消息转换逻辑，以匹配各自供应商的格式（工具、图像、思维链）。
@@ -163,7 +163,7 @@ VS Code Copilot 针对特定模型优化了系统提示词。[详细介绍](http
 
 ### 供应商预设
 
-配置界面可以为 OpenAI、OpenAI Compatible、TokenRouter、LiteLLM、Anthropic、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo 和 MiniMax 预填供应商设置。预设只填入供应商 ID、Base URL 和 API 模式；具体模型 ID 请另行按需添加。
+配置界面可以为 OpenAI、OpenAI Compatible、TokenRouter、LiteLLM、Anthropic、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo、StepFun 和 MiniMax 预填供应商设置。预设只填入供应商 ID、Base URL 和 API 模式；具体模型 ID 请另行按需添加。
 
 | 供应商 | 供应商 ID | Base URL | API 模式 |
 |---|---|---|---|
@@ -176,10 +176,11 @@ VS Code Copilot 针对特定模型优化了系统提示词。[详细介绍](http
 | Fireworks AI | `fireworks` | `https://api.fireworks.ai/inference/v1` | `openai` |
 | Z.AI / Zhipu AI | `zai` | `https://api.z.ai/api/coding/paas/v4` | `openai` |
 | Xiaomi MiMo | `mimo` | `https://api.xiaomimimo.com/v1` | `openai` |
+| StepFun | `stepfun` | `https://api.stepfun.ai/step_plan/v1` | `openai` |
 | MiniMax (OpenAI) | `minimax` | `https://api.minimax.io/v1` | `openai` |
 | MiniMax (Anthropic) | `minimax-anthropic` | `https://api.minimax.io/anthropic` | `anthropic` |
 
-配置示例见 `examples/openai-responses.jsonc`、`examples/openai-chat-completions.jsonc`、`examples/openai-compatible.jsonc`、`examples/tokenrouter.jsonc`、`examples/anthropic.jsonc`、`examples/fireworks.jsonc`、`examples/zai-glm.jsonc`、`examples/mimo.jsonc`、`examples/minimax-openai.jsonc` 和 `examples/minimax-anthropic.jsonc`。TokenRouter 使用 `https://api.tokenrouter.com/v1`，供应商 key 保存为 `oaicopilot.apiKey.tokenrouter`，Quick Setup 提供四个精确的网关模型 ID。Fireworks 用量检查复用普通供应商 key，并报告可访问账户的当月无服务器 token。OpenAI 和 Anthropic 的用量/费用检查需要单独的 admin key，请在配置界面的 `Usage Key` 字段中填写，不要写入 `settings.json`。Anthropic 费用读取 Usage and Cost Analytics API（`/v1/organizations/analytics/cost`，beta 请求头 `analytics-usage-cost-2026-08-24`，按模型分组），当该导出尚无数据时回退到旧版 `/v1/organizations/cost_report`；只有回退路径能显示最近几小时的支出，因为分析导出的刷新间隔约为 4 小时。TokenRouter 的余额检查需要在 `Usage Key` 字段填写单独的 Management Key，并通过 Management API self-wallet 端点报告账户余额。Z.AI 和小米 MiMo 用量检查会显示为不可用，因为当前公开文档未提供 API key 用量或余额端点。OpenAI Compatible 用量检查同样显示为不可用，因为通用网关没有固定的公开用量、余额或费用端点。
+配置示例见 `examples/openai-responses.jsonc`、`examples/openai-chat-completions.jsonc`、`examples/openai-compatible.jsonc`、`examples/tokenrouter.jsonc`、`examples/anthropic.jsonc`、`examples/fireworks.jsonc`、`examples/zai-glm.jsonc`、`examples/mimo.jsonc`、`examples/stepfun.jsonc`、`examples/minimax-openai.jsonc` 和 `examples/minimax-anthropic.jsonc`。TokenRouter 使用 `https://api.tokenrouter.com/v1`，供应商 key 保存为 `oaicopilot.apiKey.tokenrouter`，Quick Setup 提供四个精确的网关模型 ID。Fireworks 用量检查复用普通供应商 key，并报告可访问账户的当月无服务器 token。StepFun 用量检查复用普通供应商 key，并通过 `GET /step_plan/v1/usage` 读取 Step Plan Credits。OpenAI 和 Anthropic 的用量/费用检查需要单独的 admin key，请在配置界面的 `Usage Key` 字段中填写，不要写入 `settings.json`。Anthropic 费用读取 Usage and Cost Analytics API（`/v1/organizations/analytics/cost`，beta 请求头 `analytics-usage-cost-2026-08-24`，按模型分组），当该导出尚无数据时回退到旧版 `/v1/organizations/cost_report`；只有回退路径能显示最近几小时的支出，因为分析导出的刷新间隔约为 4 小时。TokenRouter 的余额检查需要在 `Usage Key` 字段填写单独的 Management Key，并通过 Management API self-wallet 端点报告账户余额。Z.AI 和小米 MiMo 用量检查会显示为不可用，因为当前公开文档未提供 API key 用量或余额端点。OpenAI Compatible 用量检查同样显示为不可用，因为通用网关没有固定的公开用量、余额或费用端点。
 
 ### OpenAI GPT-6.2 Astra
 
@@ -218,6 +219,12 @@ Quick Setup 提供一张卡片 **GPT-6.2 Astra**，使用 OpenAI 官方上限 `c
 使用完整 Fireworks 模型 ID 和 `https://api.fireworks.ai/inference/v1` Base URL。内置 Quick Setup 卡片当前包括 `accounts/fireworks/models/deepseek-v4-pro`、`accounts/fireworks/models/kimi-k2p7-code` 和 `accounts/fireworks/models/glm-5p2`。
 
 Fireworks 在上游默认启用 prompt caching。启用缓存时，OAIProxy 会发送稳定的 `user` affinity 值，并在后续请求中保留返回的 reasoning 内容。GLM-5.2 预设会在 VS Code 的 Thinking Effort 控件中提供 Fireworks 文档定义的 `none`、`high` 和 `max` 三种不同推理选项，并以 `max` 作为模型默认值。Provider Usage Check 使用公开 accounts 和 `billingUsage` API，并复用普通 Fireworks key。
+
+### StepFun
+
+StepFun 预设和 **Step 5** Quick Setup 卡片（`step-5`）使用国际站 Step Plan 端点 `https://api.stepfun.ai/step_plan/v1` 和 Step Plan API key，密钥保存为 `stepfun` 供应商密钥（`oaicopilot.apiKey.stepfun`）。中国站 Step Plan key 使用 `https://api.stepfun.com/step_plan/v1`；两个站点的 key 不能互用。
+
+卡片按照 [Step 5 模型指南](https://platform.stepfun.ai/docs/en/guides/models/step-5) 和实时 `/v1/models` 元数据保存 `context_length: 1024000`、`max_tokens: 64000`，并启用视觉与工具调用。Thinking Effort 提供 `low`、`medium`、`high`、`xhigh` 和 `max`，默认选择 `high`。Prompt caching 由供应商自动管理（[prompt cache 指南](https://platform.stepfun.ai/docs/en/guides/developer/prompt-cache)），因此 OAIProxy 不发送 `prompt_cache_key`、`prompt_cache` 或 `thinking` 字段。Provider Usage Check 复用普通 StepFun key，并通过 `GET /step_plan/v1/usage` 读取 Step Plan Credits。参见 `examples/stepfun.jsonc`。
 
 ### Z.AI GLM-5.2
 

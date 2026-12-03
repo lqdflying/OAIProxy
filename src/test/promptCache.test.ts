@@ -333,6 +333,40 @@ suite("promptCache", () => {
 		assert.strictEqual(latest?.cacheHitRate, 0);
 	});
 
+	test("ignores StepFun zero-filled stream usage and records the final usage", () => {
+		resetCacheUsageForTests();
+		logCacheUsage("openai", "step-5", {
+			choices: [{ index: 0, delta: { role: "assistant", content: "Hi" } }],
+			usage: {
+				prompt_tokens: 0,
+				completion_tokens: 0,
+				total_tokens: 0,
+				prompt_tokens_details: { cached_tokens: 0 },
+				completion_tokens_details: { reasoning_tokens: 0 },
+			},
+		});
+
+		assert.strictEqual(getLatestCacheUsage("step-5"), undefined);
+
+		logCacheUsage("openai", "step-5", {
+			choices: [],
+			usage: {
+				cached_tokens: 3072,
+				prompt_tokens: 3113,
+				completion_tokens: 45,
+				total_tokens: 3158,
+				prompt_tokens_details: { cached_tokens: 3072 },
+				completion_tokens_details: { reasoning_tokens: 1 },
+			},
+		});
+
+		const latest = getLatestCacheUsage("step-5");
+		assert.strictEqual(latest?.status, "hit");
+		assert.strictEqual(latest?.inputTokens, 3113);
+		assert.strictEqual(latest?.cacheHitTokens, 3072);
+		assert.strictEqual(latest?.cacheEligibleTokens, 3113);
+	});
+
 	test("records unavailable telemetry without discarding the last confirmed hit", () => {
 		logCacheUsage("azure-foundry", "deepseek-test", {
 			usage: {

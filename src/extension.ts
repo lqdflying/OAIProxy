@@ -242,7 +242,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 			if (providers.length === 0) {
 				vscode.window.showInformationMessage(
-					"No configured OpenAI, Anthropic, DeepSeek, Fireworks, Kimi/Moonshot, MiniMax, LiteLLM, or TokenRouter providers found."
+					"No configured OpenAI, Anthropic, DeepSeek, Fireworks, Kimi/Moonshot, MiniMax, StepFun, LiteLLM, or TokenRouter providers found."
 				);
 				return;
 			}

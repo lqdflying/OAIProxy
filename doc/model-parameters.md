@@ -86,13 +86,13 @@ Default Thinking Effort value pre-selected in the model picker. If not set, `rea
 Provider-aware prompt/KV cache configuration:
 - OpenAI official endpoints automatically receive a stable `prompt_cache_key` unless `prompt_cache.enabled` is `false`. Set `prompt_cache.key` to override the key, and `prompt_cache.retention` to `"in_memory"` or `"24h"` when you need an explicit OpenAI retention policy.
 - Anthropic-compatible cache writes are opt-in. Set `prompt_cache.anthropic.enabled: true` to mark stable system prompts and tool definitions with `cache_control`; `ttl` can be `"5m"` or `"1h"`. Explicit VS Code `cache_control` data parts are preserved even without this config.
-- Azure Foundry, DeepSeek, Xiaomi MiMo, MiniMax OpenAI mode, and Gemini use provider automatic/implicit caching. Azure Foundry cards omit `prompt_cache_key`, `prompt_cache_retention`, and `thinking`; check `cache.usage` and returned `usage.prompt_tokens_details.cached_tokens` to verify best-effort hits.
+- Azure Foundry, DeepSeek, Xiaomi MiMo, StepFun, MiniMax OpenAI mode, and Gemini use provider automatic/implicit caching. Azure Foundry cards omit `prompt_cache_key`, `prompt_cache_retention`, and `thinking`; check `cache.usage` and returned `usage.prompt_tokens_details.cached_tokens` to verify best-effort hits.
 
 ### `apiMode`
 
 API protocol to use for this model:
 - `"azure-foundry"`: direct Azure Foundry `/openai/v1/chat/completions` with the `api-key` header
-- `"openai"` (default): `/chat/completions` with `Authorization: Bearer` header. Use this for OpenAI-compatible providers such as Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, and MiniMax.
+- `"openai"` (default): `/chat/completions` with `Authorization: Bearer` header. Use this for OpenAI-compatible providers such as Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, StepFun, and MiniMax.
 - `"litellm"`: LiteLLM Proxy `/chat/completions` with `Authorization: Bearer` header. OAIProxy maps thinking/reasoning provider options into `extra_body`.
 - `"openai-responses"`: `/responses` with `Authorization: Bearer` header
 - `"ollama"`: `/api/chat` with optional `Authorization: Bearer` header

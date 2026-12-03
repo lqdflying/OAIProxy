@@ -286,6 +286,13 @@ function getProviderUsageKind(provider, baseUrl) {
 		return "minimax";
 	}
 	if (
+		normalizedProvider === "stepfun" ||
+		normalizedBaseUrl.includes("api.stepfun.ai") ||
+		normalizedBaseUrl.includes("api.stepfun.com")
+	) {
+		return "stepfun";
+	}
+	if (
 		normalizedProvider === "anthropic" ||
 		normalizedProvider === "claude" ||
 		normalizedBaseUrl.includes("api.anthropic.com")
@@ -364,6 +371,9 @@ function getProviderUsagePlan(usageKind) {
 	if (usageKind === "minimax") {
 		return "Token";
 	}
+	if (usageKind === "stepfun") {
+		return "Credit";
+	}
 	if (usageKind === "fireworks") {
 		return "Token usage";
 	}
@@ -391,6 +401,9 @@ function getProviderUsageTargetDescription(usageKind) {
 	}
 	if (usageKind === "minimax") {
 		return "Tokens left and reset time";
+	}
+	if (usageKind === "stepfun") {
+		return "Step Plan Credits left";
 	}
 	if (usageKind === "fireworks") {
 		return "Month-to-date serverless tokens";
