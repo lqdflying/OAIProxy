@@ -1,5 +1,12 @@
 # Change Log
 
+## 0.1.58 (2026-12-03)
+
+- Add StepFun as a first-class provider (`stepfun`) on the international Step Plan endpoint `https://api.stepfun.ai/step_plan/v1`, with a Step 5 (`step-5`) Quick Setup card: 1,024,000-token context window, 64,000 max output tokens, image input, tool calling, and `high` reasoning effort (`low` through `max`). StepFun prompt caching is automatic, so the card sends no cache fields.
+- Add a StepFun usage check that reads Step Plan Credits from `GET /step_plan/v1/usage` with the normal provider key.
+- Skip all-zero usage objects in cache usage logging. StepFun attaches one to every stream chunk before the final usage, which would otherwise record a zero-token cache miss per chunk.
+- Update the English and Chinese documentation and add `examples/stepfun.jsonc`.
+
 ## 0.1.57 (2026-11-20)
 
 - Add GPT-6.2 Astra (`gpt-6.2-astra`) Quick Setup cards for the OpenAI API-key and OpenAI OAuth (Codex) providers, with `xhigh` reasoning (`low` through `max`; the model rejects `none`), a 1,050,000-token context window, and 128,000 max output tokens.
