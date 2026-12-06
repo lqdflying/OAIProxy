@@ -86,7 +86,8 @@ Default Thinking Effort value pre-selected in the model picker. If not set, `rea
 Provider-aware prompt/KV cache configuration:
 - OpenAI official endpoints automatically receive a stable `prompt_cache_key` unless `prompt_cache.enabled` is `false`. Set `prompt_cache.key` to override the key, and `prompt_cache.retention` to `"in_memory"` or `"24h"` when you need an explicit OpenAI retention policy.
 - Anthropic-compatible cache writes are opt-in. Set `prompt_cache.anthropic.enabled: true` to mark stable system prompts and tool definitions with `cache_control`; `ttl` can be `"5m"` or `"1h"`. Explicit VS Code `cache_control` data parts are preserved even without this config.
-- Azure Foundry, DeepSeek, Xiaomi MiMo, StepFun, MiniMax OpenAI mode, and Gemini use provider automatic/implicit caching. Azure Foundry cards omit `prompt_cache_key`, `prompt_cache_retention`, and `thinking`; check `cache.usage` and returned `usage.prompt_tokens_details.cached_tokens` to verify best-effort hits.
+- MiniMax's Anthropic-compatible endpoint (`https://api.minimax.io/anthropic`) never receives `cache_control`, even with `prompt_cache.anthropic.enabled: true` or VS Code `cache_control` data parts. MiniMax caches prompts automatically and documents `cache_control` as unsupported for its current models.
+- Azure Foundry, DeepSeek, Xiaomi MiMo, StepFun, MiniMax, and Gemini use provider automatic/implicit caching. Azure Foundry cards omit `prompt_cache_key`, `prompt_cache_retention`, and `thinking`; check `cache.usage` and returned `usage.prompt_tokens_details.cached_tokens` to verify best-effort hits.
 
 ### `apiMode`
 

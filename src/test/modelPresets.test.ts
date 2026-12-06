@@ -552,6 +552,7 @@ suite("modelPresets", () => {
 		assert.strictEqual(anthropic.model.max_tokens, 131072);
 		assert.strictEqual(anthropic.model.max_completion_tokens, undefined);
 		assert.strictEqual(anthropic.model.extra, undefined);
+		assert.strictEqual(anthropic.model.prompt_cache, undefined);
 
 		for (const preset of [openai, anthropic]) {
 			assert.strictEqual(preset.model.vision, true);
@@ -987,8 +988,11 @@ suite("modelPresets", () => {
 		assert.strictEqual(new Set(fullIds).size, fullIds.length);
 	});
 
-	test("enables Anthropic cache control for Anthropic-mode presets", () => {
-		const anthropicPresets = MODEL_PRESETS.filter((preset) => preset.model.apiMode === "anthropic");
+	test("enables Anthropic cache control for Anthropic-mode presets except MiniMax", () => {
+		// MiniMax documents cache_control as unsupported, so its card carries no prompt_cache block.
+		const anthropicPresets = MODEL_PRESETS.filter(
+			(preset) => preset.model.apiMode === "anthropic" && preset.model.owned_by !== "minimax-anthropic"
+		);
 		assert.ok(anthropicPresets.length > 0, "expected Anthropic-mode presets");
 
 		for (const preset of anthropicPresets) {

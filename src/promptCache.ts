@@ -113,8 +113,20 @@ export function createAnthropicCacheControl(model: HFModelItem | undefined): Ant
 	return ttl === "1h" ? { type: "ephemeral", ttl } : { type: "ephemeral" };
 }
 
+/**
+ * MiniMax's Anthropic-compatible API caches prompts automatically and documents
+ * cache_control as unsupported for every model it serves, so no marker is sent
+ * there, whatever the model's prompt_cache settings say.
+ * https://platform.minimax.io/docs/api-reference/text-chat-anthropic
+ */
+export function supportsAnthropicCacheControl(model: HFModelItem | undefined): boolean {
+	const provider = model?.owned_by?.trim().toLowerCase();
+	const baseUrl = model?.baseUrl?.trim().toLowerCase();
+	return provider !== "minimax-anthropic" && !baseUrl?.startsWith("https://api.minimax.io/anthropic");
+}
+
 export function isAnthropicPromptCacheEnabled(model: HFModelItem | undefined): boolean {
-	if (model?.prompt_cache?.enabled === false) {
+	if (model?.prompt_cache?.enabled === false || !supportsAnthropicCacheControl(model)) {
 		return false;
 	}
 	if (model?.prompt_cache?.anthropic?.enabled !== undefined) {
@@ -246,12 +258,12 @@ function isKnownAnthropicCacheEndpoint(model: HFModelItem | undefined): boolean 
 	}
 
 	const provider = model.owned_by?.trim().toLowerCase();
-	if (provider === "anthropic" || provider === "minimax-anthropic") {
+	if (provider === "anthropic") {
 		return true;
 	}
 
 	const baseUrl = model.baseUrl?.trim().toLowerCase();
-	return Boolean(baseUrl?.startsWith("https://api.anthropic.com") || baseUrl?.startsWith("https://api.minimax.io/anthropic"));
+	return Boolean(baseUrl?.startsWith("https://api.anthropic.com"));
 }
 
 function normalizeAnthropicCacheControl(value: unknown): AnthropicCacheControl | null {

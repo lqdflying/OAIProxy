@@ -133,7 +133,7 @@ TokenRouter 通过 `https://api.tokenrouter.com/v1` 提供 OpenAI 兼容接口�
 
 Quick Setup 提供 **MiniMax M4**（`apiMode: "openai"`，`https://api.minimax.io/v1`）和 **MiniMax M4 (Anthropic)**（`apiMode: "anthropic"`，`https://api.minimax.io/anthropic`）两张卡片。两者都使用模型 ID `MiniMax-M4`，支持 1,000,000 token 上下文窗口、131,072 token 输出上限（MiniMax 推荐值；API 最大值为 262,144）、工具调用，以及原生图像/视频输入。
 
-M4 始终启用思维链，并拒绝 `thinking.type: "disabled"`。两张卡片都发送 `thinking: { "type": "adaptive" }`，Thinking Effort 提供 `low`、`medium`、`high`、`xhigh` 和 `max`，默认选择 `max`。OAIProxy 在 OpenAI 模式下以 `reasoning_effort` 发送该选择，在 Anthropic 模式下以 `output_config.effort` 发送。两张卡片都设置 `include_reasoning_in_request: true`，以便在后续工具调用轮次中把思维链回传给 MiniMax。OpenAI 模式使用 `max_completion_tokens` 和 `extra.reasoning_split: true`；Anthropic 模式使用 `max_tokens`。`vision: true` 会让 OAIProxy 直接转发图像和受支持的视频 `LanguageModelDataPart`，而不是把图像输入交给视觉桥接。
+M4 始终启用思维链，并拒绝 `thinking.type: "disabled"`。两张卡片都发送 `thinking: { "type": "adaptive" }`，Thinking Effort 提供 `low`、`medium`、`high`、`xhigh` 和 `max`，默认选择 `max`。OAIProxy 在 OpenAI 模式下以 `reasoning_effort` 发送该选择，在 Anthropic 模式下以 `output_config.effort` 发送。两张卡片都设置 `include_reasoning_in_request: true`，以便在后续工具调用轮次中把思维链回传给 MiniMax。两种模式下 prompt 缓存都自动进行；由于 MiniMax 在文档中注明不支持 `cache_control`，OAIProxy 不会向 MiniMax 的 Anthropic 兼容端点发送 `cache_control`。OpenAI 模式使用 `max_completion_tokens` 和 `extra.reasoning_split: true`；Anthropic 模式使用 `max_tokens`。`vision: true` 会让 OAIProxy 直接转发图像和受支持的视频 `LanguageModelDataPart`，而不是把图像输入交给视觉桥接。
 
 参见 MiniMax 的 [OpenAI 兼容 API](https://platform.minimax.io/docs/api-reference/text-openai-api)、[Anthropic 兼容 API](https://platform.minimax.io/docs/api-reference/text-anthropic-api) 和 [工具调用与交错思维](https://platform.minimax.io/docs/guides/text-m3-function-call) 文档。完整配置见 `examples/minimax-openai.jsonc` 和 `examples/minimax-anthropic.jsonc`。
 
@@ -175,7 +175,7 @@ VS Code 1.120+ 在模型选择器中提供按模型的 Thinking Effort 下拉菜
 
 ## Prompt / KV 缓存
 
-OAIProxy 会在结构化日志中显示供应商缓存命中情况，并在支持的地方应用安全的缓存请求参数。OpenAI 官方端点默认获得稳定的 `prompt_cache_key`；Fireworks 获得稳定的 `user` affinity 值；Anthropic 兼容的 `cache_control` 写入需要通过 `prompt_cache.anthropic.enabled` 或显式 VS Code `cache_control` 消息片段启用。Azure Foundry、DeepSeek、小米 MiMo、StepFun、MiniMax OpenAI 模式和 Gemini 使用供应商自动/隐式缓存。
+OAIProxy 会在结构化日志中显示供应商缓存命中情况，并在支持的地方应用安全的缓存请求参数。OpenAI 官方端点默认获得稳定的 `prompt_cache_key`；Fireworks 获得稳定的 `user` affinity 值；Anthropic 兼容的 `cache_control` 写入需要通过 `prompt_cache.anthropic.enabled` 或显式 VS Code `cache_control` 消息片段启用。Azure Foundry、DeepSeek、小米 MiMo、StepFun、MiniMax 和 Gemini 使用供应商自动/隐式缓存。
 
 OpenAI `previous_response_id` 仅用于会话状态；OpenAI 仍会在响应链中计费历史输入 token。使用 `oaicopilot.logLevel: "info"` 或 `"debug"`，并查看 `cache.usage` 日志来验证实际缓存读取/命中。
 

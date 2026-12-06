@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import type { HFModelItem } from "../types";
 import { AnthropicApi } from "../anthropic/anthropicApi";
 import { getLatestCacheHitUsage, getLatestCacheUsage, resetCacheUsageForTests } from "../cacheUsage";
+import { MODEL_PRESETS } from "../modelPresets";
 import {
 	applyOpenAIPromptCache,
 	extractCacheUsage,
@@ -129,14 +130,14 @@ suite("promptCache", () => {
 		assert.strictEqual(body.prompt_cache_retention, undefined);
 	});
 
-	test("enables Anthropic cache control for known Anthropic-compatible endpoints by default", () => {
+	test("enables Anthropic cache control by default only for the official Anthropic endpoint", () => {
 		assert.strictEqual(
 			isAnthropicPromptCacheEnabled(
 				model({
-					id: "MiniMax-M3",
-					owned_by: "minimax-anthropic",
+					id: "claude-sonnet",
+					owned_by: "anthropic",
 					apiMode: "anthropic",
-					baseUrl: "https://api.minimax.io/anthropic",
+					baseUrl: "https://api.anthropic.com",
 				})
 			),
 			true
@@ -155,10 +156,10 @@ suite("promptCache", () => {
 		assert.strictEqual(
 			isAnthropicPromptCacheEnabled(
 				model({
-					id: "MiniMax-M3",
-					owned_by: "minimax-anthropic",
+					id: "claude-sonnet",
+					owned_by: "anthropic",
 					apiMode: "anthropic",
-					baseUrl: "https://api.minimax.io/anthropic",
+					baseUrl: "https://api.anthropic.com",
 					prompt_cache: {
 						enabled: false,
 					},
@@ -166,6 +167,79 @@ suite("promptCache", () => {
 			),
 			false
 		);
+	});
+
+	test("sends no cache_control to MiniMax's Anthropic-compatible endpoint", () => {
+		// MiniMax caches automatically and documents cache_control as unsupported for
+		// MiniMax-M4, MiniMax-M3.1-Flash, and MiniMax-M3.
+		// https://platform.minimax.io/docs/api-reference/text-chat-anthropic
+		const preset = MODEL_PRESETS.find((item) => item.id === "minimax-m4-anthropic");
+		assert.ok(preset);
+		const explicitOptIn = { enabled: true, anthropic: { enabled: true, cache_system: true, cache_tools: true } };
+		const models: HFModelItem[] = [
+			preset.model,
+			// A card saved from an earlier release carries an explicit opt-in block.
+			{ ...preset.model, prompt_cache: explicitOptIn },
+			// A manual model identified only by its base URL.
+			model({
+				id: "MiniMax-M3",
+				owned_by: "custom",
+				apiMode: "anthropic",
+				baseUrl: "https://api.minimax.io/anthropic",
+				prompt_cache: explicitOptIn,
+			}),
+		];
+		const cacheControlPart = () =>
+			new vscode.LanguageModelDataPart(new TextEncoder().encode("ephemeral"), "cache_control");
+
+		for (const um of models) {
+			assert.strictEqual(isAnthropicPromptCacheEnabled(um), false);
+
+			const api = new AnthropicApi(um.id);
+			const messages = api.convertMessages(
+				[
+					{
+						role: 0 as vscode.LanguageModelChatMessageRole,
+						name: undefined,
+						content: [new vscode.LanguageModelTextPart("system prompt"), cacheControlPart()],
+					} as unknown as vscode.LanguageModelChatRequestMessage,
+					{
+						role: vscode.LanguageModelChatMessageRole.User,
+						name: undefined,
+						content: [new vscode.LanguageModelTextPart("stable context"), cacheControlPart()],
+					} as unknown as vscode.LanguageModelChatRequestMessage,
+				],
+				{ includeReasoningInRequest: false },
+				um
+			);
+			const body = api.prepareRequestBody(
+				{
+					model: um.id,
+					messages,
+					stream: true,
+				},
+				um,
+				{
+					requestInitiator: "test",
+					tools: [
+						{
+							name: "get_weather",
+							description: "Get weather",
+							inputSchema: {
+								type: "object",
+								properties: {},
+							},
+						},
+					],
+					toolMode: vscode.LanguageModelChatToolMode.Auto,
+				} as unknown as vscode.ProvideLanguageModelChatResponseOptions
+			);
+
+			assert.strictEqual(body.system, "system prompt");
+			assert.deepStrictEqual(body.messages, [{ role: "user", content: [{ type: "text", text: "stable context" }] }]);
+			assert.strictEqual(body.tools?.length, 1);
+			assert.strictEqual(JSON.stringify(body).includes("cache_control"), false);
+		}
 	});
 
 	test("parses cache_control data parts", () => {

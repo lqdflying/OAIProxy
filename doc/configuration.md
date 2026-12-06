@@ -285,14 +285,6 @@ Use the Anthropic-compatible preset when you want MiniMax's recommended API path
             "type": "adaptive"
         },
         "include_reasoning_in_request": true,
-        "prompt_cache": {
-            "enabled": true,
-            "anthropic": {
-                "enabled": true,
-                "cache_system": true,
-                "cache_tools": true
-            }
-        },
         "toolCalling": true
     }
 ]

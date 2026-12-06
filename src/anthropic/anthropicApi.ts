@@ -50,6 +50,7 @@ import {
 	parseCacheControlPart,
 	shouldCacheAnthropicSystem,
 	shouldCacheAnthropicTools,
+	supportsAnthropicCacheControl,
 	type AnthropicCacheControl,
 } from "../promptCache";
 
@@ -191,7 +192,9 @@ export class AnthropicApi extends CommonApi<AnthropicMessage, AnthropicRequestBo
 				} else if (part instanceof vscode.LanguageModelDataPart && isVideoMimeType(part.mimeType)) {
 					videoParts.push(part);
 				} else if (isCacheControlPart(part)) {
-					cacheControl = parseCacheControlPart(part);
+					if (supportsAnthropicCacheControl(model)) {
+						cacheControl = parseCacheControlPart(part);
+					}
 				} else if (part instanceof vscode.LanguageModelToolCallPart) {
 					const id = part.callId || `toolu_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 					toolCalls.push({

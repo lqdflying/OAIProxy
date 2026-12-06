@@ -1259,7 +1259,7 @@ export const MODEL_PRESETS: readonly ModelPreset[] = [
 		model: {
 			id: "MiniMax-M4",
 			_comment:
-				"Quick Setup defaults based on official MiniMax docs: https://platform.minimax.io/docs/api-reference/text-anthropic-api and https://platform.minimax.io/docs/api-reference/text-chat-anthropic (1,000,000-token context, max_tokens recommended 131072 and capped at 262144, image and video input, tool use). M4 always thinks: thinking.type accepts only adaptive, and output_config.effort accepts low/medium/high/xhigh/max and defaults to max. https://platform.minimax.io/docs/guides/text-m3-function-call requires returning thinking blocks unchanged in tool-use history. Prompt caching is automatic and provider-managed.",
+				"Quick Setup defaults based on official MiniMax docs: https://platform.minimax.io/docs/api-reference/text-anthropic-api and https://platform.minimax.io/docs/api-reference/text-chat-anthropic (1,000,000-token context, max_tokens recommended 131072 and capped at 262144, image and video input, tool use). M4 always thinks: thinking.type accepts only adaptive, and output_config.effort accepts low/medium/high/xhigh/max and defaults to max. https://platform.minimax.io/docs/guides/text-m3-function-call requires returning thinking blocks unchanged in tool-use history. Prompt caching is automatic; MiniMax documents cache_control as unsupported for M4, so OAIProxy sends none.",
 			configId: "anthropic",
 			displayName: "MiniMax M4 (Anthropic)",
 			owned_by: "minimax-anthropic",
@@ -1275,14 +1275,6 @@ export const MODEL_PRESETS: readonly ModelPreset[] = [
 				type: "adaptive",
 			},
 			include_reasoning_in_request: true,
-			prompt_cache: {
-				enabled: true,
-				anthropic: {
-					enabled: true,
-					cache_system: true,
-					cache_tools: true,
-				},
-			},
 			toolCalling: true,
 		},
 	},

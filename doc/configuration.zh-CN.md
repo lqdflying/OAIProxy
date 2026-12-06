@@ -279,14 +279,6 @@ MiniMax M4 应使用精确模型 ID `MiniMax-M4`。MiniMax 官方文档列出 1,
             "type": "adaptive"
         },
         "include_reasoning_in_request": true,
-        "prompt_cache": {
-            "enabled": true,
-            "anthropic": {
-                "enabled": true,
-                "cache_system": true,
-                "cache_tools": true
-            }
-        },
         "toolCalling": true
     }
 ]

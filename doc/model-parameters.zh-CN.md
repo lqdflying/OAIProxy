@@ -86,7 +86,8 @@ MiniMax M4 始终启用思维链，在 OpenAI 兼容模式和 Anthropic 兼容�
 按供应商适配的 Prompt/KV 缓存配置：
 - OpenAI 官方端点会自动添加稳定的 `prompt_cache_key`，除非设置 `prompt_cache.enabled: false`。可用 `prompt_cache.key` 覆盖 key，用 `prompt_cache.retention` 设置 `"in_memory"` 或 `"24h"`。
 - Anthropic 兼容缓存写入需要显式启用。设置 `prompt_cache.anthropic.enabled: true` 后，会为稳定的 system prompt 和工具定义添加 `cache_control`；`ttl` 可为 `"5m"` 或 `"1h"`。显式的 VS Code `cache_control` 数据片段即使未启用该配置也会被保留。
-- Azure Foundry、DeepSeek、小米 MiMo、StepFun、MiniMax OpenAI 模式和 Gemini 使用供应商自动/隐式缓存。Azure Foundry 卡片不发送 `prompt_cache_key`、`prompt_cache_retention` 或 `thinking`；通过 `cache.usage` 及 `usage.prompt_tokens_details.cached_tokens` 验证尽力而为的命中。
+- MiniMax 的 Anthropic 兼容端点（`https://api.minimax.io/anthropic`）不会收到 `cache_control`，即使设置了 `prompt_cache.anthropic.enabled: true` 或存在 VS Code `cache_control` 数据片段也是如此。MiniMax 自动缓存 prompt，并在文档中注明其当前模型不支持 `cache_control`。
+- Azure Foundry、DeepSeek、小米 MiMo、StepFun、MiniMax 和 Gemini 使用供应商自动/隐式缓存。Azure Foundry 卡片不发送 `prompt_cache_key`、`prompt_cache_retention` 或 `thinking`；通过 `cache.usage` 及 `usage.prompt_tokens_details.cached_tokens` 验证尽力而为的命中。
 
 ### `apiMode`
 
