@@ -626,38 +626,94 @@ export function parseMiniMaxTokenPlan(payload: unknown): ParsedProviderUsage {
 		const model = asRecord(item, "MiniMax quota entry");
 		const modelName = asString(model.model_name, "MiniMax model_name");
 		const total = asNumber(model.current_interval_total_count, "MiniMax current_interval_total_count");
-		const used = asNumber(model.current_interval_usage_count, "MiniMax current_interval_usage_count");
-		const remaining = Math.max(total - used, 0);
-		const resetMs = optionalNumber(model.remains_time, "MiniMax remains_time");
-		const weeklyTotal = optionalNumber(model.current_weekly_total_count, "MiniMax current_weekly_total_count");
-		const weeklyUsed = optionalNumber(model.current_weekly_usage_count, "MiniMax current_weekly_usage_count");
-		const weeklyResetMs = optionalNumber(model.weekly_remains_time, "MiniMax weekly_remains_time");
-		const intervalText = `${modelName}: ${formatCount(remaining)} left / ${formatCount(total)} (${formatPercent(used, total)} used)${
-			resetMs !== undefined ? `, resets in ${formatDuration(resetMs)}` : ""
-		}`;
+		const reported = asNumber(model.current_interval_usage_count, "MiniMax current_interval_usage_count");
+		const status = optionalNumber(model.current_interval_status, "MiniMax current_interval_status");
+		const weeklyTotal = optionalNumber(model.current_weekly_total_count, "MiniMax current_weekly_total_count") ?? 0;
+		const weeklyReported = optionalNumber(model.current_weekly_usage_count, "MiniMax current_weekly_usage_count") ?? 0;
+		const weeklyStatus = optionalNumber(model.current_weekly_status, "MiniMax current_weekly_status");
 
-		let weeklyText: string | undefined;
-		if (weeklyTotal !== undefined && weeklyUsed !== undefined && weeklyTotal > 0) {
-			const weeklyRemaining = Math.max(weeklyTotal - weeklyUsed, 0);
-			weeklyText = `${modelName} weekly: ${formatCount(weeklyRemaining)} left / ${formatCount(weeklyTotal)} (${formatPercent(
-				weeklyUsed,
-				weeklyTotal
-			)} used)${weeklyResetMs !== undefined ? `, resets in ${formatDuration(weeklyResetMs)}` : ""}`;
+		// MiniMax reports a model outside the plan as unlimited in both windows with zero totals.
+		if (total === 0 && weeklyTotal === 0 && status === 3 && weeklyStatus === 3) {
+			const text = `${modelName}: not in plan`;
+			return { inPlan: false, summary: text, details: [text] };
+		}
+
+		const interval = formatMiniMaxQuotaWindow(
+			total,
+			reported,
+			optionalNumber(model.current_interval_remaining_percent, "MiniMax current_interval_remaining_percent"),
+			status,
+			optionalNumber(model.remains_time, "MiniMax remains_time")
+		);
+		const weekly = formatMiniMaxQuotaWindow(
+			weeklyTotal,
+			weeklyReported,
+			optionalNumber(model.current_weekly_remaining_percent, "MiniMax current_weekly_remaining_percent"),
+			weeklyStatus,
+			optionalNumber(model.weekly_remains_time, "MiniMax weekly_remains_time")
+		);
+		const startMs = optionalNumber(model.start_time, "MiniMax start_time");
+		const endMs = optionalNumber(model.end_time, "MiniMax end_time");
+		const windowHours = startMs !== undefined && endMs !== undefined ? Math.round((endMs - startMs) / 3_600_000) : 0;
+		const windowLabel = windowHours < 1 ? "" : windowHours % 24 === 0 ? ` ${windowHours / 24}d` : ` ${windowHours}h`;
+		const details = [
+			...(interval ? [`${modelName}${windowLabel}: ${interval}`] : []),
+			...(weekly ? [`${modelName} weekly: ${weekly}`] : []),
+		];
+		if (details.length === 0) {
+			details.push(`${modelName}: no quota reported`);
 		}
 
 		return {
-			intervalText,
-			weeklyText,
+			inPlan: true,
+			summary: interval && weekly ? `${details[0]}; weekly: ${weekly}` : details[0],
+			details,
 		};
 	});
 
-	const details = rows.flatMap((row) => (row.weeklyText ? [row.intervalText, row.weeklyText] : [row.intervalText]));
-	const summary = rows.length === 1 ? rows[0].intervalText : `${rows[0].intervalText}; +${rows.length - 1} more`;
+	const inPlan = rows.filter((row) => row.inPlan);
+	const first = inPlan[0] ?? rows[0];
 
 	return {
-		summary,
-		details,
+		summary: inPlan.length > 1 ? `${first.summary}; +${inPlan.length - 1} more` : first.summary,
+		details: rows.flatMap((row) => row.details),
 	};
+}
+
+/**
+ * Describes one MiniMax quota window. Plan keys return `*_remaining_percent`, often with zero counts, and status 3
+ * for an unlimited window; older responses return counts only. Field meanings follow MiniMax's CLI:
+ * https://github.com/MiniMax-AI/cli/blob/main/src/output/quota-table.ts
+ */
+function formatMiniMaxQuotaWindow(
+	total: number,
+	reported: number,
+	remainingPercent: number | undefined,
+	status: number | undefined,
+	resetMs: number | undefined
+): string | undefined {
+	if (status === 3) {
+		return "unlimited";
+	}
+
+	let remaining: number | undefined;
+	if (remainingPercent === undefined) {
+		remaining = total > 0 ? Math.max(total - reported, 0) : undefined;
+	} else if (total > 0 && reported >= 0 && reported <= total) {
+		// The count is the used amount in some responses and the remaining amount in others, so keep only a
+		// reading that the percent confirms.
+		const distance = (value: number) => Math.abs((value / total) * 100 - remainingPercent);
+		const closest = distance(total - reported) <= distance(reported) ? total - reported : reported;
+		remaining = distance(closest) <= 1 ? closest : undefined;
+	}
+
+	const reset = resetMs !== undefined ? `, resets in ${formatDuration(resetMs)}` : "";
+	if (remaining !== undefined) {
+		return `${formatCount(remaining)} left / ${formatCount(total)} (${formatPercent(total - remaining, total)} used)${reset}`;
+	}
+	return remainingPercent !== undefined
+		? `${trimFixed(Math.max(0, Math.min(100, remainingPercent)), 1)}% left${reset}`
+		: undefined;
 }
 
 export function parseStepFunPlanUsage(payload: unknown): ParsedProviderUsage {

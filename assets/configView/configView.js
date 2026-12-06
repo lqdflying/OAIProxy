@@ -400,7 +400,7 @@ function getProviderUsageTargetDescription(usageKind) {
 		return "Remaining credit balance";
 	}
 	if (usageKind === "minimax") {
-		return "Tokens left and reset time";
+		return "Plan quota left and reset times";
 	}
 	if (usageKind === "stepfun") {
 		return "Step Plan Credits left";

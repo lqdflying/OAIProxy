@@ -234,10 +234,125 @@ suite("providerUsage", () => {
 			],
 		});
 
-		assert.strictEqual(result.summary, "MiniMax-M*: 1.3K left / 1.5K (15.2% used), resets in 1h 59m");
+		assert.strictEqual(
+			result.summary,
+			"MiniMax-M*: 1.3K left / 1.5K (15.2% used), resets in 1h 59m; weekly: 13K left / 15K (13.3% used), resets in 2d 20h"
+		);
 		assert.deepStrictEqual(result.details, [
 			"MiniMax-M*: 1.3K left / 1.5K (15.2% used), resets in 1h 59m",
 			"MiniMax-M* weekly: 13K left / 15K (13.3% used), resets in 2d 20h",
+		]);
+	});
+
+	// Plan-key response shape and field meanings follow MiniMax's CLI:
+	// https://github.com/MiniMax-AI/cli/blob/main/test/output/quota-table.test.ts
+	test("checks MiniMax plan usage and reports the 5-hour and weekly quota left", async () => {
+		const hourMs = 3_600_000;
+		const originalFetch = globalThis.fetch;
+		const requests: { url: string; method?: string; headers: Record<string, string> }[] = [];
+		globalThis.fetch = (async (input, init) => {
+			requests.push({
+				url: String(input),
+				method: init?.method,
+				headers: (init?.headers ?? {}) as Record<string, string>,
+			});
+			return jsonResponse({
+				base_resp: { status_code: 0, status_msg: "success" },
+				model_remains: [
+					{
+						model_name: "general",
+						start_time: 0,
+						end_time: 5 * hourMs,
+						remains_time: 3 * hourMs + 13 * 60_000,
+						current_interval_total_count: 0,
+						current_interval_usage_count: 0,
+						current_interval_remaining_percent: 94,
+						current_interval_status: 1,
+						current_weekly_total_count: 0,
+						current_weekly_usage_count: 0,
+						current_weekly_remaining_percent: 98,
+						current_weekly_status: 1,
+						weekly_remains_time: 6 * 24 * hourMs,
+					},
+					{
+						model_name: "video",
+						start_time: 0,
+						end_time: 24 * hourMs,
+						remains_time: 6 * hourMs,
+						// The count is the remaining amount here and the used amount in the weekly window.
+						current_interval_total_count: 3,
+						current_interval_usage_count: 3,
+						current_interval_remaining_percent: 100,
+						current_weekly_total_count: 21,
+						current_weekly_usage_count: 0,
+						current_weekly_remaining_percent: 100,
+						weekly_remains_time: 6 * 24 * hourMs,
+					},
+				],
+			});
+		}) as typeof fetch;
+
+		try {
+			const result = await checkProviderUsage({
+				provider: "minimax-anthropic",
+				baseUrl: "https://api.minimax.io/anthropic",
+				apiKey: "minimax-plan-key",
+			});
+			assert.strictEqual(result.adapter, "minimax");
+			assert.strictEqual(
+				result.summary,
+				"general 5h: 94% left, resets in 3h 13m; weekly: 98% left, resets in 6d 0h; +1 more"
+			);
+			assert.deepStrictEqual(result.details, [
+				"general 5h: 94% left, resets in 3h 13m",
+				"general weekly: 98% left, resets in 6d 0h",
+				"video 1d: 3 left / 3 (0% used), resets in 6h 0m",
+				"video weekly: 21 left / 21 (0% used), resets in 6d 0h",
+			]);
+			assert.strictEqual(requests.length, 1);
+			assert.strictEqual(requests[0].url, "https://api.minimax.io/v1/token_plan/remains");
+			assert.strictEqual(requests[0].method, "GET");
+			assert.strictEqual(requests[0].headers.Authorization, "Bearer minimax-plan-key");
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
+	});
+
+	test("reports MiniMax unlimited, out-of-plan, and unconfirmed-count quota windows", () => {
+		const result = parseMiniMaxTokenPlan({
+			model_remains: [
+				{
+					model_name: "general",
+					remains_time: 3_600_000,
+					// Neither reading of 7 of 10 matches 40% left, so only the percent is reported.
+					current_interval_total_count: 10,
+					current_interval_usage_count: 7,
+					current_interval_remaining_percent: 40,
+					current_weekly_total_count: 0,
+					current_weekly_usage_count: 0,
+					current_weekly_remaining_percent: 100,
+					current_weekly_status: 3,
+				},
+				{
+					model_name: "video",
+					remains_time: 3_600_000,
+					current_interval_total_count: 0,
+					current_interval_usage_count: 0,
+					current_interval_remaining_percent: 100,
+					current_interval_status: 3,
+					current_weekly_total_count: 0,
+					current_weekly_usage_count: 0,
+					current_weekly_remaining_percent: 100,
+					current_weekly_status: 3,
+				},
+			],
+		});
+
+		assert.strictEqual(result.summary, "general: 40% left, resets in 1h 0m; weekly: unlimited");
+		assert.deepStrictEqual(result.details, [
+			"general: 40% left, resets in 1h 0m",
+			"general weekly: unlimited",
+			"video: not in plan",
 		]);
 	});
 
