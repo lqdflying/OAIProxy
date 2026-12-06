@@ -1,5 +1,13 @@
 # Change Log
 
+## 0.1.59 (2026-12-06)
+
+- Move the MiniMax Quick Setup cards from MiniMax M3 to MiniMax M4 (`MiniMax-M4`) on both the OpenAI-compatible (`https://api.minimax.io/v1`) and Anthropic-compatible (`https://api.minimax.io/anthropic`) endpoints, with a 1,000,000-token context window and a 131,072-token output limit (MiniMax's recommended value; the API maximum is 262,144).
+- Add `low` through `max` Thinking Effort to both cards with `max` as the default, sent as `reasoning_effort` in OpenAI mode and `output_config.effort` in Anthropic mode. M4 always thinks and rejects `thinking.type: "disabled"`.
+- Set `include_reasoning_in_request: true` on both cards, because MiniMax requires thinking to be returned in later tool-call turns.
+- Update the English and Chinese documentation and the `examples/minimax-openai.jsonc` and `examples/minimax-anthropic.jsonc` examples for the new cards.
+- A model saved from the previous cards keeps its `MiniMax-M3` id and settings; add the new card from Quick Setup to switch.
+
 ## 0.1.58 (2026-12-03)
 
 - Add StepFun as a first-class provider (`stepfun`) on the international Step Plan endpoint `https://api.stepfun.ai/step_plan/v1`, with a Step 5 (`step-5`) Quick Setup card: 1,024,000-token context window, 64,000 max output tokens, image input, tool calling, and `high` reasoning effort (`low` through `max`). StepFun prompt caching is automatic, so the card sends no cache fields.
