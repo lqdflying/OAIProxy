@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.1.60 (2026-12-06)
+
+- Stop sending Anthropic `cache_control` markers to MiniMax's Anthropic-compatible endpoint (`https://api.minimax.io/anthropic`). MiniMax caches prompts automatically and documents `cache_control` as unsupported for MiniMax-M4, MiniMax-M3.1-Flash, and MiniMax-M3. This covers system-prompt markers, tool markers, and VS Code `cache_control` message parts, and it applies to saved models that still carry `prompt_cache.anthropic.enabled: true`.
+- Remove the `prompt_cache` block from the MiniMax M4 (Anthropic) Quick Setup card.
+- Update the English and Chinese documentation and the `examples/minimax-anthropic.jsonc` example.
+
 ## 0.1.59 (2026-12-06)
 
 - Move the MiniMax Quick Setup cards from MiniMax M3 to MiniMax M4 (`MiniMax-M4`) on both the OpenAI-compatible (`https://api.minimax.io/v1`) and Anthropic-compatible (`https://api.minimax.io/anthropic`) endpoints, with a 1,000,000-token context window and a 131,072-token output limit (MiniMax's recommended value; the API maximum is 262,144).
