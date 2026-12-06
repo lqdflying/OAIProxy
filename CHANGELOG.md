@@ -1,5 +1,10 @@
 # Change Log
 
+## 0.1.61 (2026-12-06)
+
+- Fix the MiniMax Provider Usage Check for plan keys. The row showed `general: 0 left / 0 (0% used)` because plan keys return the quota as a remaining percent with zero counts. It now shows the quota left in the short window and the weekly window with their reset times, for example `general 5h: 94% left, resets in 3h 13m; weekly: 98% left, resets in 6d 0h`.
+- Show counts next to a remaining percent only when the percent confirms them, report an unlimited window as `unlimited`, and report a model outside the plan as `not in plan`.
+
 ## 0.1.60 (2026-12-06)
 
 - Stop sending Anthropic `cache_control` markers to MiniMax's Anthropic-compatible endpoint (`https://api.minimax.io/anthropic`). MiniMax caches prompts automatically and documents `cache_control` as unsupported for MiniMax-M4, MiniMax-M3.1-Flash, and MiniMax-M3. This covers system-prompt markers, tool markers, and VS Code `cache_control` message parts, and it applies to saved models that still carry `prompt_cache.anthropic.enabled: true`.
