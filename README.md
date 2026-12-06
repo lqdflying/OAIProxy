@@ -120,7 +120,7 @@ Supports seven API protocols: `azure-foundry` (direct Azure Foundry Chat Complet
 
 Ollama model discovery sends the provider's configured key as a bearer token; the literal placeholder key `ollama` suppresses the header for unauthenticated local servers. When `enable_thinking` or `thinking.type` expresses an explicit intent, OAIProxy sends Ollama's native `think` field as `true` or `false`; leaving both unset preserves the server default.
 
-TokenRouter, Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, and StepFun use the existing `openai` mode because their hosted APIs are OpenAI-compatible. MiniMax supports both `openai` and `anthropic` modes; MiniMax recommends the Anthropic-compatible M3 endpoint for thinking and interleaved-thinking workflows.
+TokenRouter, Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, and StepFun use the existing `openai` mode because their hosted APIs are OpenAI-compatible. MiniMax supports both `openai` and `anthropic` modes; MiniMax recommends the Anthropic-compatible endpoint for thinking and interleaved-thinking workflows.
 
 → [Full Multi-API Guide](doc/configuration.md#multi-api-mode)
 
@@ -160,11 +160,13 @@ Both presets enable mandatory thinking and tools, offer `low`, `high`, and `max`
 
 These cards replace the direct Z.AI GLM-5.2 Quick Setup card; existing saved models remain as configured. See [GLM-5.3](https://docs.z.ai/guides/llm/glm-5.3), [GLM-5.3-Flash](https://docs.z.ai/guides/vlm/glm-5.3-flash), the [Coding Plan model guide](https://docs.z.ai/devpack/latest-model), and the [Chat Completions API](https://docs.z.ai/api-reference/llm/chat-completion). A complete configuration for both models is in `examples/zai-glm.jsonc`.
 
-## MiniMax M3
+## MiniMax M4
 
-Use `MiniMax-M3` as the model ID. MiniMax's M3 docs list a 1,000,000-token context window, tool use, coding/agentic workflows, adaptive thinking, and native image/video input. OAIProxy supports M3 through the existing MiniMax OpenAI-compatible preset (`https://api.minimax.io/v1`) and MiniMax Anthropic-compatible preset (`https://api.minimax.io/anthropic`).
+Quick Setup provides **MiniMax M4** (`apiMode: "openai"`, `https://api.minimax.io/v1`) and **MiniMax M4 (Anthropic)** (`apiMode: "anthropic"`, `https://api.minimax.io/anthropic`). Both use the model ID `MiniMax-M4` with a 1,000,000-token context window, a 131,072-token output limit (MiniMax's recommended value; the API maximum is 262,144), tool calling, and native image/video input.
 
-For OpenAI mode, use `max_completion_tokens`, `thinking: { "type": "adaptive" }`, and `extra.reasoning_split: true` to stream thinking separately. For Anthropic mode, use `max_tokens` and `thinking: { "type": "adaptive" }`. Set `vision: true` for M3 so OAIProxy forwards image and supported video `LanguageModelDataPart`s directly instead of routing image inputs through Vision Bridge.
+M4 always thinks and rejects `thinking.type: "disabled"`. Both cards send `thinking: { "type": "adaptive" }` and offer `low`, `medium`, `high`, `xhigh`, and `max` Thinking Effort with `max` selected by default. OAIProxy sends the selection as `reasoning_effort` in OpenAI mode and as `output_config.effort` in Anthropic mode. Both cards set `include_reasoning_in_request: true` so thinking is returned to MiniMax in later tool-call turns. OpenAI mode uses `max_completion_tokens` and `extra.reasoning_split: true`; Anthropic mode uses `max_tokens`. `vision: true` makes OAIProxy forward image and supported video `LanguageModelDataPart`s directly instead of routing image inputs through Vision Bridge.
+
+See MiniMax's [OpenAI-compatible API](https://platform.minimax.io/docs/api-reference/text-openai-api), [Anthropic-compatible API](https://platform.minimax.io/docs/api-reference/text-anthropic-api), and [Tool Use & Interleaved Thinking](https://platform.minimax.io/docs/guides/text-m3-function-call) docs. Complete configurations are in `examples/minimax-openai.jsonc` and `examples/minimax-anthropic.jsonc`.
 
 ## Vision Bridge
 

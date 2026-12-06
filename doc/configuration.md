@@ -144,7 +144,7 @@ Mixed configuration with multiple API modes:
 - Azure Foundry uses `apiMode: "azure-foundry"`, its direct `...services.ai.azure.com/openai/v1` endpoint, and the `api-key` header. Configure the URL and key in Provider Management.
 - LiteLLM Proxy uses `apiMode: "litellm"` when provider-specific parameters must be sent in the literal `extra_body` field.
 - Fireworks, Kimi, DeepSeek, Z.AI GLM, Xiaomi MiMo, and StepFun use `apiMode: "openai"` through their OpenAI-compatible chat completions APIs.
-- MiniMax supports both `apiMode: "openai"` and `apiMode: "anthropic"` for M-series models. MiniMax recommends the Anthropic-compatible M3 endpoint for thinking and interleaved-thinking workflows.
+- MiniMax supports both `apiMode: "openai"` and `apiMode: "anthropic"` for M-series models. MiniMax recommends the Anthropic-compatible endpoint for thinking and interleaved-thinking workflows.
 - When using `ollama` mode, OAIProxy still needs a stored API key value. Use `ollama` as a placeholder for local Ollama if you do not want an `Authorization` header to be sent; any other value is sent as a bearer token.
 - Each API mode uses different message conversion logic internally to match provider-specific formats (tools, images, thinking).
 
@@ -260,25 +260,38 @@ Use `glm-5.2` with the Z.AI GLM Coding Plan endpoint. The official Z.AI docs lis
 ]
 ```
 
-### MiniMax M3
+### MiniMax M4
 
-MiniMax M3 should be configured with the exact model ID `MiniMax-M3`. The official MiniMax docs list a 1,000,000-token context window, tool use, coding/agentic workflows, adaptive thinking, and native image/video input.
+MiniMax M4 should be configured with the exact model ID `MiniMax-M4`. The official MiniMax docs list a 1,000,000-token context window, a recommended 131,072-token output limit (maximum 262,144), tool use, native image/video input, and always-on adaptive thinking with `low`, `medium`, `high`, `xhigh`, and `max` effort (default `max`).
 
-Use the Anthropic-compatible preset when you want MiniMax's recommended M3 thinking path:
+Use the Anthropic-compatible preset when you want MiniMax's recommended API path:
 
 ```json
 "oaicopilot.models": [
     {
-        "id": "MiniMax-M3",
-        "displayName": "MiniMax M3 (Anthropic)",
+        "id": "MiniMax-M4",
+        "configId": "anthropic",
+        "displayName": "MiniMax M4 (Anthropic)",
         "owned_by": "minimax-anthropic",
         "baseUrl": "https://api.minimax.io/anthropic",
         "apiMode": "anthropic",
         "vision": true,
         "context_length": 1000000,
         "max_tokens": 131072,
+        "reasoning_effort": "max",
+        "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+        "default_reasoning_effort": "max",
         "thinking": {
             "type": "adaptive"
+        },
+        "include_reasoning_in_request": true,
+        "prompt_cache": {
+            "enabled": true,
+            "anthropic": {
+                "enabled": true,
+                "cache_system": true,
+                "cache_tools": true
+            }
         },
         "toolCalling": true
     }
@@ -290,20 +303,24 @@ Use the OpenAI-compatible preset when you need a Chat Completions-compatible pat
 ```json
 "oaicopilot.models": [
     {
-        "id": "MiniMax-M3",
-        "displayName": "MiniMax M3",
+        "id": "MiniMax-M4",
+        "displayName": "MiniMax M4",
         "owned_by": "minimax",
         "baseUrl": "https://api.minimax.io/v1",
         "apiMode": "openai",
         "vision": true,
         "context_length": 1000000,
         "max_completion_tokens": 131072,
+        "reasoning_effort": "max",
+        "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+        "default_reasoning_effort": "max",
         "thinking": {
             "type": "adaptive"
         },
         "extra": {
             "reasoning_split": true
         },
+        "include_reasoning_in_request": true,
         "toolCalling": true
     }
 ]

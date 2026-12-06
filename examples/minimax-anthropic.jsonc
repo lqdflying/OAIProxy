@@ -1,16 +1,29 @@
 {
     "oaicopilot.models": [
         {
-            "id": "MiniMax-M3",
-            "displayName": "MiniMax M3 (Anthropic)",
+            "id": "MiniMax-M4",
+            "configId": "anthropic",
+            "displayName": "MiniMax M4 (Anthropic)",
             "owned_by": "minimax-anthropic",
             "baseUrl": "https://api.minimax.io/anthropic",
             "apiMode": "anthropic",
             "vision": true,
             "context_length": 1000000,
             "max_tokens": 131072,
+            "reasoning_effort": "max",
+            "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+            "default_reasoning_effort": "max",
             "thinking": {
                 "type": "adaptive",
+            },
+            "include_reasoning_in_request": true,
+            "prompt_cache": {
+                "enabled": true,
+                "anthropic": {
+                    "enabled": true,
+                    "cache_system": true,
+                    "cache_tools": true,
+                },
             },
             "toolCalling": true,
         },

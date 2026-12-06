@@ -144,7 +144,7 @@ VS Code Copilot 针对特定模型优化了系统提示词。[详细介绍](http
 - Azure Foundry 使用 `apiMode: "azure-foundry"`、直连的 `...services.ai.azure.com/openai/v1` 端点和 `api-key` 请求头；URL 与密钥在 Provider Management 中配置。
 - LiteLLM Proxy 在需要通过字面量 `extra_body` 传递供应商参数时使用 `apiMode: "litellm"`。
 - Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo 和 StepFun 通过其 OpenAI 兼容的 Chat Completions API 使用 `apiMode: "openai"`。
-- MiniMax 的 M 系列模型同时支持 `apiMode: "openai"` 和 `apiMode: "anthropic"`。MiniMax 推荐在 M3 思维链和交错思维工作流中使用 Anthropic 兼容端点。
+- MiniMax 的 M 系列模型同时支持 `apiMode: "openai"` 和 `apiMode: "anthropic"`。MiniMax 推荐在思维链和交错思维工作流中使用 Anthropic 兼容端点。
 - 使用 `ollama` 模式时，OAIProxy 仍需要保存一个 API Key 值。如果本地 Ollama 不需要认证，请使用 `ollama` 作为占位值，这样不会发送 `Authorization` 请求头；其他任意值都会作为 bearer token 发送。
 - 每种 API 模式内部使用不同的消息转换逻辑，以匹配各自供应商的格式（工具、图像、思维链）。
 
@@ -254,25 +254,38 @@ StepFun 预设和 **Step 5** Quick Setup 卡片（`step-5`）使用国际站 Ste
 ]
 ```
 
-### MiniMax M3
+### MiniMax M4
 
-MiniMax M3 应使用精确模型 ID `MiniMax-M3`。MiniMax 官方文档列出 1,000,000 token 上下文窗口、工具调用、代码/Agent 工作流、自适应思维链，以及原生图像/视频输入。
+MiniMax M4 应使用精确模型 ID `MiniMax-M4`。MiniMax 官方文档列出 1,000,000 token 上下文窗口、推荐 131,072 token 输出上限（最大 262,144）、工具调用、原生图像/视频输入，以及始终启用的自适应思维链，effort 可选 `low`、`medium`、`high`、`xhigh` 和 `max`（默认 `max`）。
 
-需要 MiniMax 推荐的 M3 思维链路径时，使用 Anthropic 兼容预设：
+需要 MiniMax 推荐的 API 路径时，使用 Anthropic 兼容预设：
 
 ```json
 "oaicopilot.models": [
     {
-        "id": "MiniMax-M3",
-        "displayName": "MiniMax M3 (Anthropic)",
+        "id": "MiniMax-M4",
+        "configId": "anthropic",
+        "displayName": "MiniMax M4 (Anthropic)",
         "owned_by": "minimax-anthropic",
         "baseUrl": "https://api.minimax.io/anthropic",
         "apiMode": "anthropic",
         "vision": true,
         "context_length": 1000000,
         "max_tokens": 131072,
+        "reasoning_effort": "max",
+        "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+        "default_reasoning_effort": "max",
         "thinking": {
             "type": "adaptive"
+        },
+        "include_reasoning_in_request": true,
+        "prompt_cache": {
+            "enabled": true,
+            "anthropic": {
+                "enabled": true,
+                "cache_system": true,
+                "cache_tools": true
+            }
         },
         "toolCalling": true
     }
@@ -284,20 +297,24 @@ MiniMax M3 应使用精确模型 ID `MiniMax-M3`。MiniMax 官方文档列出 1,
 ```json
 "oaicopilot.models": [
     {
-        "id": "MiniMax-M3",
-        "displayName": "MiniMax M3",
+        "id": "MiniMax-M4",
+        "displayName": "MiniMax M4",
         "owned_by": "minimax",
         "baseUrl": "https://api.minimax.io/v1",
         "apiMode": "openai",
         "vision": true,
         "context_length": 1000000,
         "max_completion_tokens": 131072,
+        "reasoning_effort": "max",
+        "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+        "default_reasoning_effort": "max",
         "thinking": {
             "type": "adaptive"
         },
         "extra": {
             "reasoning_split": true
         },
+        "include_reasoning_in_request": true,
         "toolCalling": true
     }
 ]

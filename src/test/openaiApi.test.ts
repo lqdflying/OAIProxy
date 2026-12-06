@@ -90,6 +90,72 @@ suite("openaiApi", () => {
 		assert.strictEqual(body.max_completion_tokens, 131072);
 	});
 
+	test("sends the MiniMax M4 card's documented thinking, effort, and output limit", () => {
+		const preset = MODEL_PRESETS.find((item) => item.id === "minimax-m4-openai");
+		assert.ok(preset);
+		const api = new OpenaiApi(preset.model.id);
+		// MiniMax rejects reasoning_effort "none"; unsupported selections fall back to the card default.
+		// https://platform.minimax.io/docs/api-reference/text-openai-api
+		for (const [selected, expected] of [
+			[undefined, "max"],
+			["low", "low"],
+			["xhigh", "xhigh"],
+			["none", "max"],
+			["minimal", "max"],
+		] as const) {
+			const effort = normalizeReasoningEffortForModel(
+				preset.model,
+				getRequestedReasoningEffort(undefined, selected ? { reasoningEffort: selected } : undefined)
+			);
+			const body = api.prepareRequestBody(
+				{
+					model: preset.model.id,
+					messages: [],
+					stream: true,
+					tools: [{ type: "function", function: { name: "lookup", parameters: { type: "object" } } }],
+				},
+				effort ? { ...preset.model, reasoning_effort: effort } : preset.model
+			);
+			applyOpenAIPromptCache(body, {
+				model: preset.model,
+				baseUrl: preset.model.baseUrl ?? "",
+				modelId: preset.model.id,
+			});
+
+			assert.strictEqual(body.model, "MiniMax-M4");
+			assert.strictEqual(body.reasoning_effort, expected);
+			assert.deepStrictEqual(body.thinking, { type: "adaptive" });
+			assert.strictEqual(body.reasoning_split, true);
+			assert.strictEqual(body.max_completion_tokens, 131072);
+			assert.strictEqual(body.max_tokens, undefined);
+			assert.strictEqual(body.temperature, undefined);
+			assert.strictEqual(body.top_p, undefined);
+			assert.strictEqual(body.prompt_cache_key, undefined);
+			assert.strictEqual(body.prompt_cache_retention, undefined);
+		}
+
+		// MiniMax requires reasoning_content to be returned in tool-call history.
+		// https://platform.minimax.io/docs/guides/text-m3-function-call
+		const messages = api.convertMessages(
+			[
+				{
+					role: vscode.LanguageModelChatMessageRole.Assistant,
+					name: undefined,
+					content: [
+						new vscode.LanguageModelThinkingPart("Earlier reasoning."),
+						new vscode.LanguageModelToolCallPart("call_1", "lookup", { q: "x" }),
+					],
+				} as unknown as vscode.LanguageModelChatRequestMessage,
+			],
+			{ includeReasoningInRequest: preset.model.include_reasoning_in_request === true },
+			preset.model
+		);
+
+		assert.strictEqual(messages.length, 1);
+		assert.strictEqual(messages[0].reasoning_content, "Earlier reasoning.");
+		assert.strictEqual(messages[0].tool_calls?.[0].function.name, "lookup");
+	});
+
 	test("maps MiniMax M3 video data parts to OpenAI video_url content", () => {
 		const api = new OpenaiApi("MiniMax-M3");
 		const messages = api.convertMessages(

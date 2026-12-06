@@ -69,7 +69,7 @@ Direct DeepSeek (`https://api.deepseek.com`) requires `reasoning_content` on eve
 
 Z.AI GLM-5.2 coding-agent sessions should use `reasoning_effort: "max"`, `thinking.type: "enabled"`, `thinking.clear_thinking: false`, and `include_reasoning_in_request: true` so preserved thinking blocks are returned to the provider unchanged. Supported GLM-5.2 effort values are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`.
 
-MiniMax M3 supports `thinking.type: "adaptive"` in both OpenAI-compatible and Anthropic-compatible modes. In OpenAI mode, add `extra.reasoning_split: true` to receive thinking separately from answer text.
+MiniMax M4 always thinks and accepts only `thinking.type: "adaptive"` in both OpenAI-compatible and Anthropic-compatible modes. Set `reasoning_effort` to `low`, `medium`, `high`, `xhigh`, or `max` (default `max`); OAIProxy sends it as `reasoning_effort` in OpenAI mode and as `output_config.effort` in Anthropic mode. Keep `include_reasoning_in_request: true` so thinking is returned to MiniMax in later tool-call turns. In OpenAI mode, keep `extra.reasoning_split: true` to receive thinking separately from answer text.
 
 For `apiMode: "litellm"`, OAIProxy sends thinking controls through LiteLLM's literal `extra_body` field. Use `thinking.type` for the common enabled/disabled toggle, and put LiteLLM/provider-specific thinking options such as `keep` in `extra_body.thinking`.
 
@@ -99,7 +99,7 @@ API protocol to use for this model:
 - `"anthropic"`: `/v1/messages` with `x-api-key` header
 - `"gemini"`: `/v1beta/models/{model}:streamGenerateContent?alt=sse` with `x-goog-api-key` header
 
-MiniMax M3 can use either `"openai"` with `https://api.minimax.io/v1` or `"anthropic"` with `https://api.minimax.io/anthropic`. Set `vision: true` for M3 so image inputs and supported video data parts (`video/mp4`, `video/x-msvideo`, `video/quicktime`, `video/x-matroska`) are forwarded directly.
+MiniMax M4 can use either `"openai"` with `https://api.minimax.io/v1` or `"anthropic"` with `https://api.minimax.io/anthropic`. Set `vision: true` for M4 so image inputs and supported video data parts (`video/mp4`, `video/x-msvideo`, `video/quicktime`, `video/x-matroska`) are forwarded directly.
 
 ### `extra_body`
 

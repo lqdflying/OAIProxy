@@ -511,6 +511,62 @@ suite("modelPresets", () => {
 		assert.strictEqual(preset.model.include_reasoning_in_request, undefined);
 	});
 
+	test("ships MiniMax M4 OpenAI and Anthropic cards and drops the M3 cards", () => {
+		for (const presetId of ["minimax-m3-openai", "minimax-m3-anthropic"]) {
+			assert.strictEqual(
+				MODEL_PRESETS.some((preset) => preset.id === presetId),
+				false,
+				`${presetId} should not be shipped`
+			);
+		}
+
+		const openai = MODEL_PRESETS.find((item) => item.id === "minimax-m4-openai");
+		assert.ok(openai);
+		assert.strictEqual(openai.label, "MiniMax M4");
+		assert.strictEqual(openai.providerPresetId, "minimax");
+		assert.strictEqual(openai.model.id, "MiniMax-M4");
+		assert.strictEqual(openai.model.configId, undefined);
+		assert.ok(openai.model._comment?.includes("https://platform.minimax.io/docs/api-reference/text-openai-api"));
+		assert.strictEqual(openai.model.displayName, "MiniMax M4");
+		assert.strictEqual(openai.model.owned_by, "minimax");
+		assert.strictEqual(openai.model.baseUrl, "https://api.minimax.io/v1");
+		assert.strictEqual(openai.model.apiMode, "openai");
+		assert.strictEqual(openai.model.max_completion_tokens, 131072);
+		assert.strictEqual(openai.model.max_tokens, undefined);
+		assert.deepStrictEqual(openai.model.extra, { reasoning_split: true });
+		assert.strictEqual(openai.model.prompt_cache, undefined);
+
+		const anthropic = MODEL_PRESETS.find((item) => item.id === "minimax-m4-anthropic");
+		assert.ok(anthropic);
+		assert.strictEqual(anthropic.label, "MiniMax M4 (Anthropic)");
+		assert.strictEqual(anthropic.providerPresetId, "minimax-anthropic");
+		assert.strictEqual(anthropic.model.id, "MiniMax-M4");
+		assert.strictEqual(anthropic.model.configId, "anthropic");
+		assert.ok(
+			anthropic.model._comment?.includes("https://platform.minimax.io/docs/api-reference/text-anthropic-api")
+		);
+		assert.strictEqual(anthropic.model.displayName, "MiniMax M4 (Anthropic)");
+		assert.strictEqual(anthropic.model.owned_by, "minimax-anthropic");
+		assert.strictEqual(anthropic.model.baseUrl, "https://api.minimax.io/anthropic");
+		assert.strictEqual(anthropic.model.apiMode, "anthropic");
+		assert.strictEqual(anthropic.model.max_tokens, 131072);
+		assert.strictEqual(anthropic.model.max_completion_tokens, undefined);
+		assert.strictEqual(anthropic.model.extra, undefined);
+
+		for (const preset of [openai, anthropic]) {
+			assert.strictEqual(preset.model.vision, true);
+			assert.strictEqual(preset.model.context_length, 1000000);
+			assert.strictEqual(preset.model.reasoning_effort, "max");
+			assert.deepStrictEqual(preset.model.supported_reasoning_efforts, ["low", "medium", "high", "xhigh", "max"]);
+			assert.strictEqual(preset.model.default_reasoning_effort, "max");
+			assert.deepStrictEqual(preset.model.thinking, { type: "adaptive" });
+			assert.strictEqual(preset.model.include_reasoning_in_request, true);
+			assert.strictEqual(preset.model.toolCalling, true);
+			assert.strictEqual(preset.model.temperature, undefined);
+			assert.strictEqual(preset.model.top_p, undefined);
+		}
+	});
+
 	test("contains Kimi K2.7 Code quick setup preset", () => {
 		const preset = MODEL_PRESETS.find((item) => item.id === "kimi-k2-7-code");
 

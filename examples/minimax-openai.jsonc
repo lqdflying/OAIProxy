@@ -1,20 +1,24 @@
 {
     "oaicopilot.models": [
         {
-            "id": "MiniMax-M3",
-            "displayName": "MiniMax M3",
+            "id": "MiniMax-M4",
+            "displayName": "MiniMax M4",
             "owned_by": "minimax",
             "baseUrl": "https://api.minimax.io/v1",
             "apiMode": "openai",
             "vision": true,
             "context_length": 1000000,
             "max_completion_tokens": 131072,
+            "reasoning_effort": "max",
+            "supported_reasoning_efforts": ["low", "medium", "high", "xhigh", "max"],
+            "default_reasoning_effort": "max",
             "thinking": {
                 "type": "adaptive",
             },
             "extra": {
                 "reasoning_split": true,
             },
+            "include_reasoning_in_request": true,
             "toolCalling": true,
         },
     ],

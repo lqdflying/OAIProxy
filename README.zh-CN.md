@@ -99,7 +99,7 @@ Model Management 提供每个模型的 `Test` 操作和并行的 `Test all` 操�
 
 支持八种 API 协议：`azure-foundry`（使用 `api-key` 的 Azure Foundry 直连 Chat Completions）、`openai`、`openai-compatible`（通用 OpenAI 兼容网关，按 chathub 的请求整形规则发送）、`litellm`、`openai-responses`、`ollama`、`anthropic` 和 `gemini`。通过 `apiMode` 参数为每个模型指定。
 
-TokenRouter、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo 和 StepFun 使用现有 `openai` 模式，因为它们的托管 API 与 OpenAI 格式兼容。MiniMax 同时支持 `openai` 和 `anthropic` 模式；MiniMax 推荐在 M3 思维链和交错思维工作流中使用 Anthropic 兼容端点。
+TokenRouter、Fireworks、Kimi、DeepSeek、Z.AI GLM、小米 MiMo 和 StepFun 使用现有 `openai` 模式，因为它们的托管 API 与 OpenAI 格式兼容。MiniMax 同时支持 `openai` 和 `anthropic` 模式；MiniMax 推荐在思维链和交错思维工作流中使用 Anthropic 兼容端点。
 
 → [完整多 API 指南](doc/configuration.zh-CN.md#多-api-模式)
 
@@ -129,11 +129,13 @@ TokenRouter 通过 `https://api.tokenrouter.com/v1` 提供 OpenAI 兼容接口�
 
 模型 ID 使用 `glm-5.2`，Base URL 使用 Z.AI GLM Coding Plan 端点（`https://api.z.ai/api/coding/paas/v4`）。Z.AI 文档列出 GLM-5.2 为文本模型，支持 1,000,000 token 上下文窗口、131,072 最大输出 token、思维链/推理、reasoning effort 和工具调用。Quick Setup 预设会启用思维链，设置 `reasoning_effort: "max"`，并设置 `thinking.clear_thinking: false` 以在后续请求中保留返回的 reasoning 内容。
 
-## MiniMax M3
+## MiniMax M4
 
-模型 ID 使用 `MiniMax-M3`。MiniMax 的 M3 文档列出 1,000,000 token 上下文窗口、工具调用、代码/Agent 工作流、自适应思维链，以及原生图像/视频输入。OAIProxy 通过现有 MiniMax OpenAI 兼容预设（`https://api.minimax.io/v1`）和 MiniMax Anthropic 兼容预设（`https://api.minimax.io/anthropic`）支持 M3。
+Quick Setup 提供 **MiniMax M4**（`apiMode: "openai"`，`https://api.minimax.io/v1`）和 **MiniMax M4 (Anthropic)**（`apiMode: "anthropic"`，`https://api.minimax.io/anthropic`）两张卡片。两者都使用模型 ID `MiniMax-M4`，支持 1,000,000 token 上下文窗口、131,072 token 输出上限（MiniMax 推荐值；API 最大值为 262,144）、工具调用，以及原生图像/视频输入。
 
-OpenAI 模式建议使用 `max_completion_tokens`、`thinking: { "type": "adaptive" }`，并设置 `extra.reasoning_split: true` 以分离流式思维内容。Anthropic 模式使用 `max_tokens` 和 `thinking: { "type": "adaptive" }`。为 M3 设置 `vision: true`，这样 OAIProxy 会直接转发图像和受支持的视频 `LanguageModelDataPart`，而不是把图像输入交给视觉桥接。
+M4 始终启用思维链，并拒绝 `thinking.type: "disabled"`。两张卡片都发送 `thinking: { "type": "adaptive" }`，Thinking Effort 提供 `low`、`medium`、`high`、`xhigh` 和 `max`，默认选择 `max`。OAIProxy 在 OpenAI 模式下以 `reasoning_effort` 发送该选择，在 Anthropic 模式下以 `output_config.effort` 发送。两张卡片都设置 `include_reasoning_in_request: true`，以便在后续工具调用轮次中把思维链回传给 MiniMax。OpenAI 模式使用 `max_completion_tokens` 和 `extra.reasoning_split: true`；Anthropic 模式使用 `max_tokens`。`vision: true` 会让 OAIProxy 直接转发图像和受支持的视频 `LanguageModelDataPart`，而不是把图像输入交给视觉桥接。
+
+参见 MiniMax 的 [OpenAI 兼容 API](https://platform.minimax.io/docs/api-reference/text-openai-api)、[Anthropic 兼容 API](https://platform.minimax.io/docs/api-reference/text-anthropic-api) 和 [工具调用与交错思维](https://platform.minimax.io/docs/guides/text-m3-function-call) 文档。完整配置见 `examples/minimax-openai.jsonc` 和 `examples/minimax-anthropic.jsonc`。
 
 ## 视觉桥接
 

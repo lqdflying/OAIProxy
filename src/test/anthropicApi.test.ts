@@ -1,6 +1,8 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
 import { AnthropicApi } from "../anthropic/anthropicApi";
+import { MODEL_PRESETS } from "../modelPresets";
+import { getRequestedReasoningEffort, normalizeReasoningEffortForModel } from "../reasoningEffort";
 import { COPILOT_USAGE_MIME } from "../responseUsage";
 import type { HFModelItem } from "../types";
 
@@ -64,6 +66,64 @@ suite("anthropicApi", () => {
 
 		assert.deepStrictEqual(body.output_config, { effort: "medium" });
 		assert.deepStrictEqual(body.thinking, { type: "adaptive" });
+	});
+
+	test("sends the MiniMax M4 card's effort as output_config with adaptive thinking", () => {
+		const preset = MODEL_PRESETS.find((item) => item.id === "minimax-m4-anthropic");
+		assert.ok(preset);
+		const api = new AnthropicApi(preset.model.id);
+		// MiniMax rejects effort "none"; unsupported selections fall back to the card default.
+		// https://platform.minimax.io/docs/api-reference/text-anthropic-api
+		for (const [selected, expected] of [
+			[undefined, "max"],
+			["low", "low"],
+			["xhigh", "xhigh"],
+			["none", "max"],
+		] as const) {
+			const effort = normalizeReasoningEffortForModel(
+				preset.model,
+				getRequestedReasoningEffort(undefined, selected ? { reasoningEffort: selected } : undefined)
+			);
+			const body = api.prepareRequestBody(
+				{
+					model: preset.model.id,
+					messages: [],
+					stream: true,
+				},
+				effort ? { ...preset.model, reasoning_effort: effort } : preset.model
+			);
+
+			assert.strictEqual(body.model, "MiniMax-M4");
+			assert.strictEqual(body.max_tokens, 131072);
+			assert.deepStrictEqual(body.output_config, { effort: expected });
+			assert.deepStrictEqual(body.thinking, { type: "adaptive" });
+			assert.strictEqual(body.temperature, undefined);
+			assert.strictEqual(body.top_p, undefined);
+		}
+
+		// MiniMax requires signed thinking blocks to be returned unchanged in tool-use history.
+		// https://platform.minimax.io/docs/guides/text-m3-function-call
+		const messages = api.convertMessages(
+			[
+				{
+					role: vscode.LanguageModelChatMessageRole.Assistant,
+					name: undefined,
+					content: [
+						new vscode.LanguageModelThinkingPart("Earlier reasoning.", "thinking_1", { signature: "sig_1" }),
+						new vscode.LanguageModelToolCallPart("call_1", "lookup", { q: "x" }),
+					],
+				} as unknown as vscode.LanguageModelChatRequestMessage,
+			],
+			{ includeReasoningInRequest: preset.model.include_reasoning_in_request === true },
+			preset.model
+		);
+
+		assert.strictEqual(messages.length, 1);
+		assert.deepStrictEqual((messages[0].content as unknown[])[0], {
+			type: "thinking",
+			thinking: "Earlier reasoning.",
+			signature: "sig_1",
+		});
 	});
 
 	test("merges start and delta usage before emitting one final part", async () => {

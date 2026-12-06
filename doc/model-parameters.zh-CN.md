@@ -69,7 +69,7 @@ DeepSeek 官方直连（`https://api.deepseek.com`）在请求携带工具时，
 
 Z.AI GLM-5.2 编码 agent 会话建议同时使用 `reasoning_effort: "max"`、`thinking.type: "enabled"`、`thinking.clear_thinking: false` 和 `include_reasoning_in_request: true`，以便原样传回保留的思维链内容。GLM-5.2 支持的 effort 值为 `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 和 `max`。
 
-MiniMax M3 在 OpenAI 兼容模式和 Anthropic 兼容模式下都支持 `thinking.type: "adaptive"`。OpenAI 模式下可添加 `extra.reasoning_split: true`，将思维链与回答正文分离接收。
+MiniMax M4 始终启用思维链，在 OpenAI 兼容模式和 Anthropic 兼容模式下都只接受 `thinking.type: "adaptive"`。将 `reasoning_effort` 设置为 `low`、`medium`、`high`、`xhigh` 或 `max`（默认 `max`）；OAIProxy 在 OpenAI 模式下以 `reasoning_effort` 发送，在 Anthropic 模式下以 `output_config.effort` 发送。保持 `include_reasoning_in_request: true`，以便在后续工具调用轮次中把思维链回传给 MiniMax。OpenAI 模式下保持 `extra.reasoning_split: true`，将思维链与回答正文分离接收。
 
 使用 `apiMode: "litellm"` 时，OAIProxy 会通过 LiteLLM 的字面量 `extra_body` 字段发送思维链控制。通用开关使用 `thinking.type`，供应商/LiteLLM 特定的思维链选项（如 `keep`）放入 `extra_body.thinking`。
 
@@ -99,7 +99,7 @@ MiniMax M3 在 OpenAI 兼容模式和 Anthropic 兼容模式下都支持 `thinki
 - `"anthropic"`：`/v1/messages`，使用 `x-api-key` 请求头
 - `"gemini"`：`/v1beta/models/{model}:streamGenerateContent?alt=sse`，使用 `x-goog-api-key` 请求头
 
-MiniMax M3 可使用 `"openai"` 配合 `https://api.minimax.io/v1`，也可使用 `"anthropic"` 配合 `https://api.minimax.io/anthropic`。为 M3 设置 `vision: true`，即可直接转发图像输入和受支持的视频数据片段（`video/mp4`、`video/x-msvideo`、`video/quicktime`、`video/x-matroska`）。
+MiniMax M4 可使用 `"openai"` 配合 `https://api.minimax.io/v1`，也可使用 `"anthropic"` 配合 `https://api.minimax.io/anthropic`。为 M4 设置 `vision: true`，即可直接转发图像输入和受支持的视频数据片段（`video/mp4`、`video/x-msvideo`、`video/quicktime`、`video/x-matroska`）。
 
 ### `extra_body`
 
