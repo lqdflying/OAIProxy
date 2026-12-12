@@ -12,6 +12,9 @@ const GPT6_ASTRA_MODEL_PATTERN = /^gpt-6-astra(?:-|$)/;
 /** Official GPT-6.2 Astra plus dated snapshots (`gpt-6.2-astra-…`). */
 const GPT62_ASTRA_MODEL_PATTERN = /^gpt-6\.2-astra(?:-|$)/;
 
+/** Official GPT-6.3 Astra plus dated snapshots (`gpt-6.3-astra-…`). */
+const GPT63_ASTRA_MODEL_PATTERN = /^gpt-6\.3-astra(?:-|$)/;
+
 /** Official GPT-6.1 Sol plus dated snapshots (`gpt-6.1-sol-…`). */
 const GPT61_SOL_MODEL_PATTERN = /^gpt-6\.1-sol(?:-|$)/;
 
@@ -19,20 +22,22 @@ const GPT61_SOL_MODEL_PATTERN = /^gpt-6\.1-sol(?:-|$)/;
  * Mirrors chathub's `providers/openaicompatible` adapter, which conservatively drops sampling
  * controls for GPT-6 Astra and GPT-6.1 Sol rather than assuming every gateway accepts them.
  * This is compatibility parity, not a demonstrated requirement of every compatible gateway.
- * GPT-6.2 Astra is pruned the same way because OpenAI's migration guide says to omit
- * `temperature` and `top_p`: https://developers.openai.com/api/docs/guides/latest-model
+ * GPT-6.2 and GPT-6.3 Astra are pruned the same way because OpenAI's migration guides
+ * allow most GPT-6.2 request settings to remain and recommend omitting `temperature` and `top_p`:
+ * https://developers.openai.com/api/docs/guides/latest-model
  */
 export function shouldPruneOpenAICompatibleSampling(modelId: string): boolean {
 	const normalized = modelId.trim();
 	return (
 		GPT6_ASTRA_MODEL_PATTERN.test(normalized) ||
 		GPT62_ASTRA_MODEL_PATTERN.test(normalized) ||
+		GPT63_ASTRA_MODEL_PATTERN.test(normalized) ||
 		GPT61_SOL_MODEL_PATTERN.test(normalized)
 	);
 }
 
 /**
- * GPT-6.2 renders Responses `instructions` after the conversation, outside every cache boundary,
+ * GPT-6.2 and GPT-6.3 render Responses `instructions` after the conversation, outside every cache boundary,
  * and a gateway that translates Chat Completions to Responses maps `system` messages there. A
  * `developer` message stays at the start of the input, so the system prompt remains cacheable:
  * https://developers.openai.com/api/docs/guides/prompt-caching
@@ -40,7 +45,8 @@ export function shouldPruneOpenAICompatibleSampling(modelId: string): boolean {
  * https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
  */
 export function shouldSendOpenAICompatibleDeveloperRole(modelId: string): boolean {
-	return GPT62_ASTRA_MODEL_PATTERN.test(modelId.trim());
+	const normalized = modelId.trim();
+	return GPT62_ASTRA_MODEL_PATTERN.test(normalized) || GPT63_ASTRA_MODEL_PATTERN.test(normalized);
 }
 
 function withDeveloperRole(messages: unknown): unknown {

@@ -17,6 +17,8 @@ const OPENAI_GPT_6_1_SOL_COMMENT =
 	"Quick Setup defaults based on official OpenAI GPT-6.1 Sol model docs: https://developers.openai.com/api/docs/models/gpt-6.1-sol. OAIProxy defaults to xhigh reasoning effort instead of the upstream medium default; tool calling requires the Responses API.";
 const OPENAI_GPT_6_2_ASTRA_COMMENT =
 	"Quick Setup defaults based on official OpenAI GPT-6.2 Astra model docs and migration guide: https://developers.openai.com/api/docs/models/gpt-6.2-astra and https://developers.openai.com/api/docs/guides/latest-model. OAIProxy defaults to xhigh reasoning effort; the model rejects none, and tool calling requires the Responses API. The system prompt is sent as a leading developer message instead of instructions, because GPT-6.2 places instructions after the input where they are never cached: https://developers.openai.com/api/docs/guides/prompt-caching";
+const OPENAI_GPT_6_3_ASTRA_COMMENT =
+	"Quick Setup defaults based on official OpenAI GPT-6.3 Astra model docs and migration guide: https://developers.openai.com/api/docs/models/gpt-6.3-astra and https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra. OAIProxy defaults to xhigh reasoning effort; the model supports low, medium, high, xhigh, and max, with image input, function calling, and prompt caching. The system prompt is sent as a leading developer message instead of instructions, because models starting with GPT-6.2 place instructions after the input where they are never cached: https://developers.openai.com/api/docs/guides/prompt-caching";
 
 function createOpenAICodexOAuthPreset(options: {
 	id: string;
@@ -270,6 +272,35 @@ export const MODEL_PRESETS: readonly ModelPreset[] = [
 		},
 	},
 	{
+		id: "openai-gpt-6-3-astra-responses",
+		label: "GPT-6.3 Astra",
+		providerPresetId: "openai",
+		category: "latest",
+		tags: ["OpenAI", "Responses", "Vision", "Reasoning", "Tools"],
+		description: "OpenAI GPT-6.3 Astra for the hardest coding, visual design, and research work with xhigh reasoning.",
+		model: {
+			id: "gpt-6.3-astra",
+			_comment: OPENAI_GPT_6_3_ASTRA_COMMENT,
+			displayName: "GPT-6.3 Astra",
+			owned_by: "openai",
+			baseUrl: "https://api.openai.com/v1",
+			apiMode: "openai-responses",
+			family: "gpt-6.3-astra",
+			vision: true,
+			context_length: 1050000,
+			max_tokens: 128000,
+			reasoning_effort: "xhigh",
+			supported_reasoning_efforts: ["low", "medium", "high", "xhigh", "max"],
+			default_reasoning_effort: "xhigh",
+			toolCalling: true,
+			extra: {
+				reasoning: {
+					summary: "detailed",
+				},
+			},
+		},
+	},
+	{
 		id: "openai-gpt-6-2-astra-responses",
 		label: "GPT-6.2 Astra",
 		providerPresetId: "openai",
@@ -380,6 +411,34 @@ export const MODEL_PRESETS: readonly ModelPreset[] = [
 			reasoning_effort: "high",
 			supported_reasoning_efforts: ["none", "low", "medium", "high", "xhigh"],
 			default_reasoning_effort: "high",
+			prompt_cache: {
+				enabled: true,
+			},
+			toolCalling: true,
+		},
+	},
+	{
+		id: "openai-compatible-gpt-6-3-astra",
+		label: "GPT-6.3 Astra",
+		providerPresetId: "openai-compatible",
+		category: "latest",
+		tags: ["OpenAI Compatible", "Gateway", "Vision", "Reasoning", "Tools", "Prompt Cache"],
+		description: "GPT-6.3 Astra through a generic OpenAI-compatible gateway.",
+		model: {
+			id: "gpt-6.3-astra",
+			configId: "openai-compatible",
+			_comment: `${OPENAI_GPT_6_3_ASTRA_COMMENT} This compatible card uses OpenAI's own limits; a gateway with a smaller budget needs a lower context_length. Chat Completions requests prune temperature, top_p, and penalties for this model and send max_tokens.`,
+			displayName: "GPT-6.3 Astra (Compatible)",
+			owned_by: "openai-compatible",
+			baseUrl: "https://YOUR-GATEWAY.example.com/v1",
+			apiMode: "openai-compatible",
+			family: "gpt-6.3-astra",
+			vision: true,
+			context_length: 1050000,
+			max_tokens: 128000,
+			reasoning_effort: "xhigh",
+			supported_reasoning_efforts: ["low", "medium", "high", "xhigh", "max"],
+			default_reasoning_effort: "xhigh",
 			prompt_cache: {
 				enabled: true,
 			},

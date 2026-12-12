@@ -34,10 +34,13 @@ suite("openaiResponsesApi", () => {
 		assert.strictEqual(body.max_output_tokens, undefined);
 	});
 
-	test("sends the GPT-6.2 system prompt as a leading developer message instead of instructions", () => {
+	test("sends GPT-6.2 and GPT-6.3 system prompts as leading developer messages instead of instructions", () => {
 		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem("gpt-6.2-astra"), true);
 		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem(" gpt-6.2-sol-2026-11-03 "), true);
+		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem("gpt-6.3-astra"), true);
+		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem(" gpt-6.3-astra-2026-12-12 "), true);
 		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem("gpt-6.20"), false);
+		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem("gpt-6.30"), false);
 		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem("gpt-6.1-sol"), false);
 		assert.strictEqual(shouldSendOpenAIResponsesDeveloperSystem("gpt-6-astra"), false);
 
@@ -80,6 +83,18 @@ suite("openaiResponsesApi", () => {
 			...key.input,
 		]);
 		assert.strictEqual(key.input.length, 1, "the converted conversation must not be mutated");
+
+		const key63 = prepare("openai-gpt-6-3-astra-responses", false);
+		assert.strictEqual(key63.body.instructions, undefined);
+		assert.deepStrictEqual(key63.body.input, [
+			{
+				role: "developer",
+				content: [{ type: "input_text", text: "You are a coding agent." }],
+				type: "message",
+				status: "completed",
+			},
+			...key63.input,
+		]);
 
 		const oauth = prepare("openai-gpt-6-2-astra-codex-oauth", true);
 		assert.strictEqual(oauth.body.instructions, undefined);

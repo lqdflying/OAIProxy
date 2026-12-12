@@ -46,11 +46,13 @@ function prepare(
 }
 
 suite("openaiCompatibleApi", () => {
-	test("prunes sampling controls for GPT-6 Astra, GPT-6.2 Astra and GPT-6.1 Sol only", () => {
+	test("prunes sampling controls for GPT-6 Astra, GPT-6.2/6.3 Astra and GPT-6.1 Sol only", () => {
 		for (const modelId of [
 			"gpt-6-astra",
 			"gpt-6-astra-2026-09-03",
 			"gpt-6.2-astra",
+			"gpt-6.3-astra",
+			"gpt-6.3-astra-2026-12-12",
 			"gpt-6.1-sol",
 			"gpt-6.1-sol-2026-09-29",
 		]) {
@@ -72,6 +74,12 @@ suite("openaiCompatibleApi", () => {
 		assert.strictEqual(astra62.top_p, undefined);
 		assert.strictEqual(astra62.frequency_penalty, undefined);
 		assert.strictEqual(astra62.presence_penalty, undefined);
+
+		const astra63 = prepare(model({ id: "gpt-6.3-astra", ...sampling }));
+		assert.strictEqual(astra63.temperature, undefined);
+		assert.strictEqual(astra63.top_p, undefined);
+		assert.strictEqual(astra63.frequency_penalty, undefined);
+		assert.strictEqual(astra63.presence_penalty, undefined);
 
 		const sol = prepare(model({ id: "gpt-6.1-sol", ...sampling }));
 		assert.strictEqual(sol.temperature, undefined);
@@ -191,10 +199,13 @@ suite("openaiCompatibleApi", () => {
 		assert.notStrictEqual(first.prompt_cache_key, otherSystem.prompt_cache_key);
 	});
 
-	test("sends the system prompt as a developer message for GPT-6.2 Astra only", () => {
+	test("sends the system prompt as a developer message for GPT-6.2 and GPT-6.3 Astra", () => {
 		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole("gpt-6.2-astra"), true);
 		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole(" gpt-6.2-astra-2026-11-03 "), true);
+		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole("gpt-6.3-astra"), true);
+		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole(" gpt-6.3-astra-2026-12-12 "), true);
 		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole("gpt-6.2-astral"), false);
+		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole("gpt-6.3-astral"), false);
 		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole("gpt-6-astra"), false);
 		assert.strictEqual(shouldSendOpenAICompatibleDeveloperRole("gpt-6.1-sol"), false);
 
@@ -207,6 +218,12 @@ suite("openaiCompatibleApi", () => {
 		const astra62 = prepare(model({ id: "gpt-6.2-astra" }), undefined, source);
 		assert.deepStrictEqual(astra62.messages, [{ role: "developer", content: "You are a coding agent." }, ...source.slice(1)]);
 		assert.strictEqual(source[0].role, "system", "the caller's messages must not be mutated");
+
+		const astra63 = prepare(model({ id: "gpt-6.3-astra" }), undefined, source);
+		assert.deepStrictEqual(astra63.messages, [
+			{ role: "developer", content: "You are a coding agent." },
+			...source.slice(1),
+		]);
 
 		for (const id of ["gpt-6-astra", "gpt-6.1-sol", "gpt-5.5", "vendor/custom-model"]) {
 			assert.deepStrictEqual(prepare(model({ id }), undefined, source).messages, source, id);
@@ -227,9 +244,12 @@ suite("openaiCompatibleApi", () => {
 		assert.strictEqual(fromExtra.prompt_cache_key, "extra-key");
 	});
 
-	test("ships a single OpenAI Compatible Quick Setup card", () => {
+	test("ships OpenAI Compatible GPT-6.3 and GPT-6.2 Quick Setup cards", () => {
 		const presets = MODEL_PRESETS.filter((preset) => preset.model.owned_by === "openai-compatible");
-		assert.deepStrictEqual(presets.map((preset) => preset.id), ["openai-compatible-gpt-6-2-astra"]);
+		assert.deepStrictEqual(
+			presets.map((preset) => preset.id),
+			["openai-compatible-gpt-6-3-astra", "openai-compatible-gpt-6-2-astra"]
+		);
 
 		for (const preset of presets) {
 			const body = prepare(preset.model);

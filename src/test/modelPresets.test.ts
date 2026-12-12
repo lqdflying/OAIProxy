@@ -104,6 +104,49 @@ suite("modelPresets", () => {
 		});
 	}
 
+	test("contains verified GPT-6.3 Astra responses and compatible cards", () => {
+		for (const expected of [
+			{
+				id: "openai-gpt-6-3-astra-responses",
+				provider: "openai",
+				displayName: "GPT-6.3 Astra",
+				baseUrl: "https://api.openai.com/v1",
+				configId: undefined,
+				promptCache: undefined,
+			},
+			{
+				id: "openai-compatible-gpt-6-3-astra",
+				provider: "openai-compatible",
+				displayName: "GPT-6.3 Astra (Compatible)",
+				baseUrl: "https://YOUR-GATEWAY.example.com/v1",
+				configId: "openai-compatible",
+				promptCache: { enabled: true },
+			},
+		]) {
+			const preset = MODEL_PRESETS.find((item) => item.id === expected.id);
+			assert.ok(preset);
+			assert.strictEqual(preset.label, "GPT-6.3 Astra");
+			assert.strictEqual(preset.category, "latest");
+			assert.strictEqual(preset.providerPresetId, expected.provider);
+			assert.strictEqual(preset.model.id, "gpt-6.3-astra");
+			assert.strictEqual(preset.model.owned_by, expected.provider);
+			assert.strictEqual(preset.model.displayName, expected.displayName);
+			assert.strictEqual(preset.model.baseUrl, expected.baseUrl);
+			assert.strictEqual(preset.model.configId, expected.configId);
+			assert.strictEqual(preset.model.family, "gpt-6.3-astra");
+			assert.strictEqual(preset.model.context_length, 1050000);
+			assert.strictEqual(preset.model.max_tokens, 128000);
+			assert.strictEqual(preset.model.max_completion_tokens, undefined);
+			assert.strictEqual(preset.model.vision, true);
+			assert.strictEqual(preset.model.toolCalling, true);
+			assert.strictEqual(preset.model.reasoning_effort, "xhigh");
+			assert.strictEqual(preset.model.default_reasoning_effort, "xhigh");
+			assert.deepStrictEqual(preset.model.supported_reasoning_efforts, ["low", "medium", "high", "xhigh", "max"]);
+			assert.deepStrictEqual(preset.model.prompt_cache, expected.promptCache);
+			assert.ok(preset.model._comment?.includes("https://developers.openai.com/api/docs/models/gpt-6.3-astra"));
+		}
+	});
+
 	test("adds an opt-in GPT-6 Astra Fast Codex OAuth card", () => {
 		const preset = MODEL_PRESETS.find((item) => item.id === "openai-gpt-6-astra-fast-codex-oauth");
 
@@ -182,14 +225,21 @@ suite("modelPresets", () => {
 		}
 	});
 
-	test("ships a single GPT-6.2 Astra card for the OpenAI Compatible provider", () => {
+	test("ships GPT-6.3 and GPT-6.2 Astra cards for the OpenAI Compatible provider", () => {
 		const presets = MODEL_PRESETS.filter((preset) => preset.model.owned_by === "openai-compatible");
 		assert.deepStrictEqual(
 			presets.map((preset) => preset.model.id),
-			["gpt-6.2-astra"]
+			["gpt-6.3-astra", "gpt-6.2-astra"]
 		);
 
 		for (const expected of [
+			{
+				id: "openai-compatible-gpt-6-3-astra",
+				modelId: "gpt-6.3-astra",
+				displayName: "GPT-6.3 Astra (Compatible)",
+				effort: "xhigh",
+				supported: ["low", "medium", "high", "xhigh", "max"],
+			},
 			{
 				id: "openai-compatible-gpt-6-2-astra",
 				modelId: "gpt-6.2-astra",

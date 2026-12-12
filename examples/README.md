@@ -33,6 +33,8 @@ For the four new presets, Nube probes verified chat at each documented reasoning
 
 `openai-compatible.jsonc` points at a generic gateway. Replace `https://YOUR-GATEWAY.example.com/v1` with your gateway URL (including `/v1` when it needs one), keep `apiMode: "openai-compatible"`, and store the key as `oaicopilot.apiKey.openai-compatible`.
 
+The example and GPT-6.3 Quick Setup card use GPT-6.3 Astra. The GPT-6.2 probe results below remain evidence from that gateway and were not repeated for GPT-6.3.
+
 Bounded probes on October 30, 2026 against one Codex-backed compatible gateway (short prompts, 16–512 output-token caps, no maximum-capacity testing):
 
 - `gpt-6-astra` with `reasoning_effort: "xhigh"` streamed text, a `stop` finish reason and streamed usage; the same request with `temperature`/`top_p` was also accepted, so OAIProxy's sampling pruning for this family is conservative rather than required by this gateway.

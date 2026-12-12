@@ -111,8 +111,8 @@ function extractResponsesStreamErrorMessage(
 	return undefined;
 }
 
-/** Official GPT-6.2 models and their dated snapshots (`gpt-6.2-astra`, `gpt-6.2-sol-…`). */
-const GPT62_MODEL_PATTERN = /^gpt-6\.2-/;
+/** Official GPT-6.2 and GPT-6.3 models and their dated snapshots (`gpt-6.2-astra`, `gpt-6.3-sol-…`). */
+const GPT62_PLUS_MODEL_PATTERN = /^gpt-6\.(?:2|3)(?:-|$)/;
 
 /**
  * Models starting with GPT-6.2 render top-level `instructions` after `input`, outside every cache
@@ -122,7 +122,7 @@ const GPT62_MODEL_PATTERN = /^gpt-6\.2-/;
  * field: https://github.com/openai/codex/blob/main/codex-rs/core/src/client.rs
  */
 export function shouldSendOpenAIResponsesDeveloperSystem(modelId: string): boolean {
-	return GPT62_MODEL_PATTERN.test(modelId.trim());
+	return GPT62_PLUS_MODEL_PATTERN.test(modelId.trim());
 }
 
 export class OpenaiResponsesApi extends CommonApi<ResponsesInputItem, Record<string, unknown>> {
