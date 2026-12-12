@@ -1,5 +1,11 @@
 # Change Log
 
+## 0.1.62 (2026-12-12)
+
+- Add GPT-6.3 Astra (`gpt-6.3-astra`) Quick Setup cards for the OpenAI API-key and OpenAI Compatible providers, with `xhigh` reasoning, a 1,050,000-token context window, 128,000 max output tokens, image input, tool calling, and prompt caching.
+- Keep GPT-6.3 system prompts cacheable on the Responses route and replay the full conversation instead of chaining `previous_response_id`. The OpenAI Compatible adapter uses the `developer` role for GPT-6.3 Astra and prunes unsupported sampling controls.
+- Update the English and Chinese configuration documentation and the OpenAI Compatible example.
+
 ## 0.1.61 (2026-12-06)
 
 - Fix the MiniMax Provider Usage Check for plan keys. The row showed `general: 0 left / 0 (0% used)` because plan keys return the quota as a remaining percent with zero counts. It now shows the quota left in the short window and the weekly window with their reset times, for example `general 5h: 94% left, resets in 3h 13m; weekly: 98% left, resets in 6d 0h`.
