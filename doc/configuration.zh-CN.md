@@ -184,7 +184,7 @@ VS Code Copilot 针对特定模型优化了系统提示词。[详细介绍](http
 
 ### OpenAI GPT-6.3 Astra
 
-Quick Setup 提供独立的 **GPT-6.3 Astra** API key 卡片和 **GPT-6.3 Astra (OAuth)** 卡片。两者使用 `gpt-6.3-astra` 和 `openai-responses` 模式，启用视觉与工具调用，并将 `reasoning_effort` 和 `default_reasoning_effort` 设为 `xhigh`，可选 `low`、`medium`、`high`、`xhigh`、`max`。两张卡片按照[官方模型规格](https://developers.openai.com/api/docs/models/gpt-6.3-astra)和[迁移指南](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra)保存 `context_length: 1050000` 和 `max_tokens: 128000`。
+Quick Setup 提供独立的 **GPT-6.3 Astra** API key 卡片和 **GPT-6.3 Astra (OAuth)** 卡片。两者使用 `gpt-6.3-astra` 和 `openai-responses` 模式，启用视觉与工具调用，并将 `reasoning_effort` 和 `default_reasoning_effort` 设为 `xhigh`，可选 `low`、`medium`、`high`、`xhigh`、`max`。两张卡片均设置 `max_tokens: 128000` 作为输出预留额度。API key 卡片按[官方模型规格](https://developers.openai.com/api/docs/models/gpt-6.3-astra)设置 `context_length: 1050000`。OAuth 卡片按 [Codex 上限](https://learn.chatgpt.com/docs/models)设置 `context_length: 872000`，可用于输入的额度为 744,000 token。
 
 API key 卡片使用供应商 `openai` 和 `https://api.openai.com/v1`。OAuth 卡片使用 `configId: "openai-oauth"`，因此可以同时保存两份配置。OAIProxy 将输出额度作为 `max_output_tokens` 发送给公共 API。OAuth 路由省略该字段，并遵循 [Codex 请求要求](openai-oauth-cache.md)。
 

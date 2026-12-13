@@ -3,12 +3,14 @@ import { readFileSync } from "fs";
 import * as path from "path";
 import { parseConfigFileTextToJson } from "typescript";
 import { MODEL_PRESETS } from "../modelPresets";
+import { resolveModelTokenLimits } from "../modelTokenLimits";
 import { PROVIDER_PRESETS } from "../providerPresets";
 
 suite("modelPresets", () => {
 	test("offers only GPT-6.3 Astra in OpenAI OAuth Quick Setup", () => {
 		const presets = MODEL_PRESETS.filter((preset) => preset.model.owned_by === "openai-oauth");
 		assert.deepStrictEqual(presets.map((preset) => preset.id), ["openai-gpt-6-3-astra-codex-oauth"]);
+		assert.strictEqual(resolveModelTokenLimits(presets[0].model).maxInputTokens, 744000);
 	});
 
 	for (const card of [
@@ -49,6 +51,7 @@ suite("modelPresets", () => {
 				id: "openai-gpt-6-3-astra-codex-oauth",
 				provider: "openai-oauth",
 				displayName: "GPT-6.3 Astra (OAuth)",
+				contextLength: 872000,
 				baseUrl: "https://chatgpt.com/backend-api/codex",
 				configId: "openai-oauth",
 				authMode: "oauth",
@@ -59,6 +62,7 @@ suite("modelPresets", () => {
 				id: "openai-gpt-6-3-astra-responses",
 				provider: "openai",
 				displayName: "GPT-6.3 Astra",
+				contextLength: 1050000,
 				baseUrl: "https://api.openai.com/v1",
 				configId: undefined,
 				authMode: undefined,
@@ -69,6 +73,7 @@ suite("modelPresets", () => {
 				id: "openai-compatible-gpt-6-3-astra",
 				provider: "openai-compatible",
 				displayName: "GPT-6.3 Astra (Compatible)",
+				contextLength: 1050000,
 				baseUrl: "https://YOUR-GATEWAY.example.com/v1",
 				configId: "openai-compatible",
 				authMode: undefined,
@@ -89,7 +94,7 @@ suite("modelPresets", () => {
 			assert.strictEqual(preset.model.authMode, expected.authMode);
 			assert.strictEqual(preset.model.apiMode, expected.apiMode);
 			assert.strictEqual(preset.model.family, "gpt-6.3-astra");
-			assert.strictEqual(preset.model.context_length, 1050000);
+			assert.strictEqual(preset.model.context_length, expected.contextLength);
 			assert.strictEqual(preset.model.max_tokens, 128000);
 			assert.strictEqual(preset.model.max_completion_tokens, undefined);
 			assert.strictEqual(preset.model.vision, true);

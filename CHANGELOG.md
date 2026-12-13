@@ -1,5 +1,10 @@
 # Change Log
 
+## 0.1.64 (2026-12-13)
+
+- Set the **GPT-6.3 Astra (OAuth)** Quick Setup card to a [Codex context window](https://learn.chatgpt.com/docs/models) of 872,000 tokens. OAIProxy reserves 128,000 tokens for output, leaving 744,000 for input. Reasoning still defaults to `xhigh`.
+- The OpenAI API-key and OpenAI Compatible cards keep their 1,050,000-token context windows. Existing saved models retain their settings. To apply the new limit to a saved OAuth model, set its `context_length` to `872000` in Model Management.
+
 ## 0.1.63 (2026-12-13)
 
 - Replace the nine OpenAI OAuth (Codex) Quick Setup cards with one **GPT-6.3 Astra** (`gpt-6.3-astra`) card. It defaults to `xhigh` reasoning and supports image input and tool calling.

@@ -186,7 +186,7 @@ Settings snippets are available in `examples/openai-responses.jsonc`, `examples/
 
 ### OpenAI GPT-6.3 Astra
 
-Quick Setup provides separate **GPT-6.3 Astra** API-key and **GPT-6.3 Astra (OAuth)** cards. Both select `gpt-6.3-astra` in `openai-responses` mode, enable vision and tool calling, and set `reasoning_effort` and `default_reasoning_effort` to `xhigh`. The available levels are `low`, `medium`, `high`, `xhigh`, and `max`. Both cards save `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and [migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra).
+Quick Setup provides separate **GPT-6.3 Astra** API-key and **GPT-6.3 Astra (OAuth)** cards. Both select `gpt-6.3-astra` in `openai-responses` mode, enable vision and tool calling, and set `reasoning_effort` and `default_reasoning_effort` to `xhigh`. The available levels are `low`, `medium`, `high`, `xhigh`, and `max`. Both cards reserve `max_tokens: 128000` for output. The API-key card uses `context_length: 1050000` from the [model specifications](https://developers.openai.com/api/docs/models/gpt-6.3-astra). The OAuth card uses `context_length: 872000` to match the [Codex maximum](https://learn.chatgpt.com/docs/models), leaving 744,000 tokens for input.
 
 The API-key card uses provider `openai` at `https://api.openai.com/v1`. The OAuth card uses `configId: "openai-oauth"` so you can save both. OAIProxy sends the output allowance to the public API as `max_output_tokens`. The OAuth route omits that field and follows the [Codex request requirements](openai-oauth-cache.md).
 
