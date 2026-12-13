@@ -186,11 +186,13 @@ Settings snippets are available in `examples/openai-responses.jsonc`, `examples/
 
 ### OpenAI GPT-6.3 Astra
 
-Quick Setup provides a **GPT-6.3 Astra** API-key card. It selects `gpt-6.3-astra` in `openai-responses` mode, enables vision and tool calling, and sets `reasoning_effort` and `default_reasoning_effort` to `xhigh` with `low`, `medium`, `high`, `xhigh`, and `max` available. The preset saves `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and [migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra).
+Quick Setup provides separate **GPT-6.3 Astra** API-key and **GPT-6.3 Astra (OAuth)** cards. Both select `gpt-6.3-astra` in `openai-responses` mode, enable vision and tool calling, and set `reasoning_effort` and `default_reasoning_effort` to `xhigh`. The available levels are `low`, `medium`, `high`, `xhigh`, and `max`. Both cards save `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.3-astra) and [migration guide](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra).
+
+The API-key card uses provider `openai` at `https://api.openai.com/v1`. The OAuth card uses `configId: "openai-oauth"` so you can save both. OAIProxy sends the output allowance to the public API as `max_output_tokens`. The OAuth route omits that field and follows the [Codex request requirements](openai-oauth-cache.md).
 
 ### OpenAI GPT-6.2 Astra
 
-Quick Setup provides separate **GPT-6.2 Astra** API-key and **GPT-6.2 Astra (OAuth)** cards with the same provider, base URL, and `configId` layout as the GPT-6.1 Sol cards below. Both select `gpt-6.2-astra` in `openai-responses` mode, enable vision and tool calling, and set `reasoning_effort` and `default_reasoning_effort` to `xhigh` with `low`, `medium`, `high`, `xhigh`, and `max` available; the model rejects `none`. Each preset saves `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.2-astra). OpenAI's [migration guide](https://developers.openai.com/api/docs/guides/latest-model) suggests starting at `medium`; OAIProxy chooses `xhigh` for these cards. [Codex availability](https://learn.chatgpt.com/docs/models) depends on your plan and client.
+The **GPT-6.2 Astra** API-key card selects `gpt-6.2-astra` in `openai-responses` mode, enables vision and tool calling, and sets `reasoning_effort` and `default_reasoning_effort` to `xhigh`. The model supports `low`, `medium`, `high`, `xhigh`, and `max` and rejects `none`. The preset saves `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.2-astra).
 
 For every `gpt-6.2-*` and `gpt-6.3-*` model on the Responses route, including Manual Setup rows:
 
@@ -199,9 +201,7 @@ For every `gpt-6.2-*` and `gpt-6.3-*` model on the Responses route, including Ma
 
 ### OpenAI GPT-6.1 Sol
 
-Quick Setup provides separate **GPT-6.1 Sol** API-key and **GPT-6.1 Sol (OAuth)** cards. Both select `gpt-6.1-sol` in `openai-responses` mode, enable vision and tool calling, and set `reasoning_effort` and `default_reasoning_effort` to `xhigh`. The supported choices are `low`, `medium`, `high`, `xhigh`, and `max`; `none` and `minimal` are unsupported. Each preset saves `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.1-sol). OpenAI defaults to `medium` upstream; OAIProxy explicitly chooses `xhigh` for these cards.
-
-The API-key card uses provider `openai` at `https://api.openai.com/v1` and requests detailed reasoning summaries. The OAuth card uses provider and `configId` `openai-oauth`, so both configurations can coexist. [OAuth access](https://learn.chatgpt.com/docs/models#gpt-6.1-sol) depends on your account, rollout, and workspace settings. The public API sends the output allowance as `max_output_tokens`; the OAuth route omits that field and follows the existing [Codex request requirements](openai-oauth-cache.md).
+The **GPT-6.1 Sol** API-key card selects `gpt-6.1-sol` in `openai-responses` mode, enables vision and tool calling, and requests detailed reasoning summaries. It sets `reasoning_effort` and `default_reasoning_effort` to `xhigh`. The supported choices are `low`, `medium`, `high`, `xhigh`, and `max`. The preset saves `context_length: 1050000` and `max_tokens: 128000`, following the [official model specifications](https://developers.openai.com/api/docs/models/gpt-6.1-sol).
 
 ### OpenAI Compatible
 
@@ -220,7 +220,9 @@ Quick Setup ships **GPT-6.3 Astra** and **GPT-6.2 Astra** cards with `context_le
 
 ### OpenAI/Codex OAuth
 
-Quick Setup's GPT-6.2 Astra, GPT-6.1 Sol, GPT-6, and GPT-5.6 Codex cards use provider `openai-oauth`, `configId: "openai-oauth"`, `authMode: "oauth"`, and `https://chatgpt.com/backend-api/codex`. In Provider Management, use **Sign in** on the **OpenAI OAuth (Codex)** row or run **OAIProxy: Sign in to OpenAI / Codex with OAuth**. OAIProxy opens OpenAI's device page, displays the one-time device code in a modal with copy/open actions, stores the refreshable credential in VS Code SecretStorage, and refreshes it before requests. OAuth cards do not read `oaicopilot.apiKey.openai`; direct `https://api.openai.com/v1` cards continue to use the normal OpenAI API key.
+**GPT-6.3 Astra (OAuth)** is the only OpenAI OAuth card in Quick Setup. It defaults to `xhigh` and uses provider `openai-oauth`, `configId: "openai-oauth"`, `authMode: "oauth"`, and `https://chatgpt.com/backend-api/codex`. You can manage other saved models in Model Management. [Codex availability](https://learn.chatgpt.com/docs/models) depends on your account and workspace.
+
+In Provider Management, use **Sign in** on the **OpenAI OAuth (Codex)** row or run **OAIProxy: Sign in to OpenAI / Codex with OAuth**. OAIProxy opens OpenAI's device page, displays the one-time device code in a modal with copy/open actions, stores the refreshable credential in VS Code SecretStorage, and refreshes it before requests. OAuth cards do not read `oaicopilot.apiKey.openai`; direct `https://api.openai.com/v1` cards continue to use the normal OpenAI API key.
 
 The Provider Usage Check table reports Codex quota windows through the OpenClaw-compatible `https://chatgpt.com/backend-api/wham/usage` endpoint when a Codex OAuth model is configured. This route is best-effort compatibility support and may stop working if OpenAI changes it; no browser cookies or console credentials are used. OpenAI's documented ChatGPT/Codex usage and eligibility rules remain authoritative.
 

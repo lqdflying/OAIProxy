@@ -10,9 +10,6 @@ export interface ModelPreset {
 	model: HFModelItem;
 }
 
-const OPENAI_CODEX_OAUTH_BASE_URL = "https://chatgpt.com/backend-api/codex";
-const OPENAI_CODEX_OAUTH_COMMENT =
-	"Quick Setup defaults based on the official OpenAI model catalog and Responses API documentation: https://developers.openai.com/api/docs/models and https://developers.openai.com/api/docs, plus the OpenClaw Codex OAuth catalog: https://github.com/openclaw/openclaw/blob/main/extensions/openai/openclaw.plugin.json";
 const OPENAI_GPT_6_1_SOL_COMMENT =
 	"Quick Setup defaults based on official OpenAI GPT-6.1 Sol model docs: https://developers.openai.com/api/docs/models/gpt-6.1-sol. OAIProxy defaults to xhigh reasoning effort instead of the upstream medium default; tool calling requires the Responses API.";
 const OPENAI_GPT_6_2_ASTRA_COMMENT =
@@ -20,149 +17,33 @@ const OPENAI_GPT_6_2_ASTRA_COMMENT =
 const OPENAI_GPT_6_3_ASTRA_COMMENT =
 	"Quick Setup defaults based on official OpenAI GPT-6.3 Astra model docs and migration guide: https://developers.openai.com/api/docs/models/gpt-6.3-astra and https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra. OAIProxy defaults to xhigh reasoning effort; the model supports low, medium, high, xhigh, and max, with image input, function calling, and prompt caching. The system prompt is sent as a leading developer message instead of instructions, because models starting with GPT-6.2 place instructions after the input where they are never cached: https://developers.openai.com/api/docs/guides/prompt-caching";
 
-function createOpenAICodexOAuthPreset(options: {
-	id: string;
-	modelId: string;
-	configId?: string;
-	label: string;
-	category: ModelPreset["category"];
-	tags: string[];
-	description: string;
-	supportedReasoningEfforts: string[];
-	defaultReasoningEffort?: string;
-	sourceComment?: string;
-	serviceTier?: "fast";
-}): ModelPreset {
-	const defaultReasoningEffort = options.defaultReasoningEffort ?? options.supportedReasoningEfforts.at(-1);
-	return {
-		id: options.id,
-		label: options.label,
+export const MODEL_PRESETS: readonly ModelPreset[] = [
+	{
+		id: "openai-gpt-6-3-astra-codex-oauth",
+		label: "GPT-6.3 Astra",
 		providerPresetId: "openai-oauth",
-		category: options.category,
-		tags: options.tags,
-		description: options.description,
+		category: "latest",
+		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
+		description: "GPT-6.3 Astra through the ChatGPT/Codex OAuth Responses route with xhigh reasoning.",
 		model: {
-			id: options.modelId,
-			configId: options.configId ?? "openai-oauth",
-			displayName: `${options.label} (OAuth)`,
-			_comment: options.sourceComment ?? OPENAI_CODEX_OAUTH_COMMENT,
+			id: "gpt-6.3-astra",
+			configId: "openai-oauth",
+			displayName: "GPT-6.3 Astra (OAuth)",
+			_comment: `${OPENAI_GPT_6_3_ASTRA_COMMENT} Codex account availability: https://learn.chatgpt.com/docs/models`,
 			owned_by: "openai-oauth",
 			authMode: "oauth",
-			baseUrl: OPENAI_CODEX_OAUTH_BASE_URL,
+			baseUrl: "https://chatgpt.com/backend-api/codex",
 			apiMode: "openai-responses",
-			family: options.modelId,
+			family: "gpt-6.3-astra",
 			vision: true,
 			context_length: 1050000,
 			max_tokens: 128000,
-			reasoning_effort: defaultReasoningEffort,
-			supported_reasoning_efforts: options.supportedReasoningEfforts,
-			default_reasoning_effort: defaultReasoningEffort,
+			reasoning_effort: "xhigh",
+			supported_reasoning_efforts: ["low", "medium", "high", "xhigh", "max"],
+			default_reasoning_effort: "xhigh",
 			toolCalling: true,
-			...(options.serviceTier
-				? {
-						extra: {
-							service_tier: options.serviceTier,
-						},
-					}
-				: {}),
 		},
-	};
-}
-
-const OPENAI_CODEX_OAUTH_PRESETS: readonly ModelPreset[] = [
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-6-2-astra-codex-oauth",
-		modelId: "gpt-6.2-astra",
-		label: "GPT-6.2 Astra",
-		category: "latest",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-6.2 Astra through the ChatGPT/Codex OAuth Responses route with xhigh reasoning.",
-		supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
-		defaultReasoningEffort: "xhigh",
-		sourceComment: `${OPENAI_GPT_6_2_ASTRA_COMMENT} Codex account availability: https://learn.chatgpt.com/docs/models`,
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-6-1-sol-codex-oauth",
-		modelId: "gpt-6.1-sol",
-		label: "GPT-6.1 Sol",
-		category: "latest",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-6.1 Sol through the ChatGPT/Codex OAuth Responses route with xhigh reasoning.",
-		supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
-		defaultReasoningEffort: "xhigh",
-		sourceComment: `${OPENAI_GPT_6_1_SOL_COMMENT} Codex account availability: https://learn.chatgpt.com/docs/models#gpt-6.1-sol`,
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-6-astra-codex-oauth",
-		modelId: "gpt-6-astra",
-		label: "GPT-6 Astra",
-		category: "latest",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-6 Astra through the ChatGPT/Codex OAuth Responses route.",
-		supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-6-astra-fast-codex-oauth",
-		modelId: "gpt-6-astra",
-		configId: "openai-oauth-fast",
-		label: "GPT-6 Astra Fast",
-		category: "fast",
-		tags: ["OpenAI", "Codex", "OAuth", "Fast", "Vision", "Reasoning", "Tools"],
-		description: "GPT-6 Astra through ChatGPT/Codex OAuth with OpenAI Fast mode.",
-		supportedReasoningEfforts: ["low", "medium", "high", "xhigh", "max"],
-		sourceComment:
-			"Fast mode through ChatGPT/Codex is requested with service_tier \"fast\"; the OAuth adapter sends the backend-compatible legacy alias \"priority\": https://developers.openai.com/api/docs/guides/fast-mode. Model details: https://developers.openai.com/api/docs/models/gpt-6-astra.",
-		serviceTier: "fast",
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-6-sol-codex-oauth",
-		modelId: "gpt-6-sol",
-		label: "GPT-6 Sol",
-		category: "recommended",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-6 Sol through the ChatGPT/Codex OAuth Responses route.",
-		supportedReasoningEfforts: ["none", "low", "medium", "high", "xhigh", "max"],
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-6-luna-codex-oauth",
-		modelId: "gpt-6-luna",
-		label: "GPT-6 Luna",
-		category: "fast",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-6 Luna through the ChatGPT/Codex OAuth Responses route.",
-		supportedReasoningEfforts: ["none", "low", "medium", "high", "xhigh", "max"],
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-5-6-sol-codex-oauth",
-		modelId: "gpt-5.6-sol",
-		label: "GPT-5.6 Sol",
-		category: "latest",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-5.6 Sol through the ChatGPT/Codex OAuth Responses route.",
-		supportedReasoningEfforts: ["none", "low", "medium", "high", "xhigh", "max"],
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-5-6-terra-codex-oauth",
-		modelId: "gpt-5.6-terra",
-		label: "GPT-5.6 Terra",
-		category: "recommended",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-5.6 Terra through the ChatGPT/Codex OAuth Responses route.",
-		supportedReasoningEfforts: ["none", "low", "medium", "high", "xhigh", "max"],
-	}),
-	createOpenAICodexOAuthPreset({
-		id: "openai-gpt-5-6-luna-codex-oauth",
-		modelId: "gpt-5.6-luna",
-		label: "GPT-5.6 Luna",
-		category: "fast",
-		tags: ["OpenAI", "Codex", "OAuth", "Vision", "Reasoning", "Tools"],
-		description: "GPT-5.6 Luna through the ChatGPT/Codex OAuth Responses route.",
-		supportedReasoningEfforts: ["none", "low", "medium", "high", "xhigh", "max"],
-	}),
-];
-
-export const MODEL_PRESETS: readonly ModelPreset[] = [
-	...OPENAI_CODEX_OAUTH_PRESETS,
+	},
 	{
 		id: "xai-grok-4-7-oauth",
 		label: "Grok 4.7 (OAuth)",

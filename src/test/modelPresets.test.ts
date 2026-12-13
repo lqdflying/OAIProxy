@@ -6,112 +6,63 @@ import { MODEL_PRESETS } from "../modelPresets";
 import { PROVIDER_PRESETS } from "../providerPresets";
 
 suite("modelPresets", () => {
-	test("contains the verified OpenAI Codex OAuth cards", () => {
-		const expectedModels = [
-			"gpt-6.2-astra",
-			"gpt-6.1-sol",
-			"gpt-6-astra",
-			"gpt-6-sol",
-			"gpt-6-luna",
-			"gpt-5.6-sol",
-			"gpt-5.6-terra",
-			"gpt-5.6-luna",
-		];
-		assert.deepStrictEqual(
-			MODEL_PRESETS.filter(
-				(preset) =>
-					preset.model.authMode === "oauth" &&
-					preset.model.owned_by === "openai-oauth" &&
-					preset.model.configId === "openai-oauth"
-			).map((preset) => preset.model.id),
-			expectedModels
-		);
-		for (const modelId of expectedModels) {
-			const preset = MODEL_PRESETS.find(
-				(item) =>
-					item.model.id === modelId &&
-					item.model.authMode === "oauth" &&
-					item.model.configId === "openai-oauth"
-			);
-			assert.ok(preset);
-			assert.strictEqual(preset.providerPresetId, "openai-oauth");
-			assert.strictEqual(preset.model.configId, "openai-oauth");
-			assert.strictEqual(preset.model.baseUrl, "https://chatgpt.com/backend-api/codex");
-			assert.strictEqual(preset.model.apiMode, "openai-responses");
-			assert.strictEqual(preset.model.context_length, 1050000);
-			assert.strictEqual(preset.model.max_tokens, 128000);
-			assert.strictEqual(preset.model.max_completion_tokens, undefined);
-			assert.strictEqual(preset.model.vision, true);
-			assert.strictEqual(preset.model.toolCalling, true);
-			const expectedEffort = modelId === "gpt-6.2-astra" || modelId === "gpt-6.1-sol" ? "xhigh" : "max";
-			assert.strictEqual(preset.model.reasoning_effort, expectedEffort);
-			assert.strictEqual(preset.model.default_reasoning_effort, expectedEffort);
-			assert.ok(preset.model._comment?.includes("https://developers.openai.com/api/docs/models"));
-		}
+	test("offers only GPT-6.3 Astra in OpenAI OAuth Quick Setup", () => {
+		const presets = MODEL_PRESETS.filter((preset) => preset.model.owned_by === "openai-oauth");
+		assert.deepStrictEqual(presets.map((preset) => preset.id), ["openai-gpt-6-3-astra-codex-oauth"]);
 	});
 
 	for (const card of [
 		{ modelId: "gpt-6.2-astra", slug: "gpt-6-2-astra", label: "GPT-6.2 Astra" },
 		{ modelId: "gpt-6.1-sol", slug: "gpt-6-1-sol", label: "GPT-6.1 Sol" },
 	]) {
-		test(`contains separate ${card.label} API-key and OAuth Responses cards with documented defaults`, () => {
+		test(`keeps the ${card.label} API-key Responses card with documented defaults`, () => {
 			const presets = MODEL_PRESETS.filter(
-				(preset) =>
-					preset.model.id === card.modelId &&
-					(preset.providerPresetId === "openai" || preset.providerPresetId === "openai-oauth")
+				(preset) => preset.model.id === card.modelId && preset.providerPresetId === "openai"
 			);
-			assert.strictEqual(presets.length, 2);
-			for (const expected of [
-				{
-					id: `openai-${card.slug}-responses`,
-					provider: "openai",
-					displayName: card.label,
-					baseUrl: "https://api.openai.com/v1",
-					configId: undefined,
-					authMode: undefined,
-				},
-				{
-					id: `openai-${card.slug}-codex-oauth`,
-					provider: "openai-oauth",
-					displayName: `${card.label} (OAuth)`,
-					baseUrl: "https://chatgpt.com/backend-api/codex",
-					configId: "openai-oauth",
-					authMode: "oauth",
-				},
-			]) {
-				const preset = presets.find((item) => item.id === expected.id);
-				assert.ok(preset, expected.id);
-				assert.strictEqual(preset.label, card.label);
-				assert.strictEqual(preset.category, "latest");
-				assert.strictEqual(preset.providerPresetId, expected.provider);
-				assert.strictEqual(preset.model.owned_by, expected.provider);
-				assert.strictEqual(preset.model.displayName, expected.displayName);
-				assert.strictEqual(preset.model.baseUrl, expected.baseUrl);
-				assert.strictEqual(preset.model.configId, expected.configId);
-				assert.strictEqual(preset.model.authMode, expected.authMode);
-				assert.strictEqual(preset.model.apiMode, "openai-responses");
-				assert.strictEqual(preset.model.family, card.modelId);
-				assert.strictEqual(preset.model.context_length, 1050000);
-				assert.strictEqual(preset.model.max_tokens, 128000);
-				assert.strictEqual(preset.model.max_completion_tokens, undefined);
-				assert.strictEqual(preset.model.vision, true);
-				assert.strictEqual(preset.model.toolCalling, true);
-				assert.deepStrictEqual(preset.model.supported_reasoning_efforts, ["low", "medium", "high", "xhigh", "max"]);
-				assert.strictEqual(preset.model.reasoning_effort, "xhigh");
-				assert.strictEqual(preset.model.default_reasoning_effort, "xhigh");
-				assert.ok(preset.model._comment?.includes(`https://developers.openai.com/api/docs/models/${card.modelId}`));
-			}
+			assert.strictEqual(presets.length, 1);
+			const [preset] = presets;
+			assert.strictEqual(preset.id, `openai-${card.slug}-responses`);
+			assert.strictEqual(preset.label, card.label);
+			assert.strictEqual(preset.category, "latest");
+			assert.strictEqual(preset.model.owned_by, "openai");
+			assert.strictEqual(preset.model.displayName, card.label);
+			assert.strictEqual(preset.model.baseUrl, "https://api.openai.com/v1");
+			assert.strictEqual(preset.model.configId, undefined);
+			assert.strictEqual(preset.model.authMode, undefined);
+			assert.strictEqual(preset.model.apiMode, "openai-responses");
+			assert.strictEqual(preset.model.family, card.modelId);
+			assert.strictEqual(preset.model.context_length, 1050000);
+			assert.strictEqual(preset.model.max_tokens, 128000);
+			assert.strictEqual(preset.model.max_completion_tokens, undefined);
+			assert.strictEqual(preset.model.vision, true);
+			assert.strictEqual(preset.model.toolCalling, true);
+			assert.deepStrictEqual(preset.model.supported_reasoning_efforts, ["low", "medium", "high", "xhigh", "max"]);
+			assert.strictEqual(preset.model.reasoning_effort, "xhigh");
+			assert.strictEqual(preset.model.default_reasoning_effort, "xhigh");
+			assert.ok(preset.model._comment?.includes(`https://developers.openai.com/api/docs/models/${card.modelId}`));
 		});
 	}
 
-	test("contains verified GPT-6.3 Astra responses and compatible cards", () => {
+	test("contains GPT-6.3 Astra API-key, Codex OAuth and compatible cards with xhigh reasoning", () => {
 		for (const expected of [
+			{
+				id: "openai-gpt-6-3-astra-codex-oauth",
+				provider: "openai-oauth",
+				displayName: "GPT-6.3 Astra (OAuth)",
+				baseUrl: "https://chatgpt.com/backend-api/codex",
+				configId: "openai-oauth",
+				authMode: "oauth",
+				apiMode: "openai-responses",
+				promptCache: undefined,
+			},
 			{
 				id: "openai-gpt-6-3-astra-responses",
 				provider: "openai",
 				displayName: "GPT-6.3 Astra",
 				baseUrl: "https://api.openai.com/v1",
 				configId: undefined,
+				authMode: undefined,
+				apiMode: "openai-responses",
 				promptCache: undefined,
 			},
 			{
@@ -120,6 +71,8 @@ suite("modelPresets", () => {
 				displayName: "GPT-6.3 Astra (Compatible)",
 				baseUrl: "https://YOUR-GATEWAY.example.com/v1",
 				configId: "openai-compatible",
+				authMode: undefined,
+				apiMode: "openai-compatible",
 				promptCache: { enabled: true },
 			},
 		]) {
@@ -133,6 +86,8 @@ suite("modelPresets", () => {
 			assert.strictEqual(preset.model.displayName, expected.displayName);
 			assert.strictEqual(preset.model.baseUrl, expected.baseUrl);
 			assert.strictEqual(preset.model.configId, expected.configId);
+			assert.strictEqual(preset.model.authMode, expected.authMode);
+			assert.strictEqual(preset.model.apiMode, expected.apiMode);
 			assert.strictEqual(preset.model.family, "gpt-6.3-astra");
 			assert.strictEqual(preset.model.context_length, 1050000);
 			assert.strictEqual(preset.model.max_tokens, 128000);
@@ -145,26 +100,6 @@ suite("modelPresets", () => {
 			assert.deepStrictEqual(preset.model.prompt_cache, expected.promptCache);
 			assert.ok(preset.model._comment?.includes("https://developers.openai.com/api/docs/models/gpt-6.3-astra"));
 		}
-	});
-
-	test("adds an opt-in GPT-6 Astra Fast Codex OAuth card", () => {
-		const preset = MODEL_PRESETS.find((item) => item.id === "openai-gpt-6-astra-fast-codex-oauth");
-
-		assert.ok(preset);
-		assert.strictEqual(preset.label, "GPT-6 Astra Fast");
-		assert.strictEqual(preset.category, "fast");
-		assert.strictEqual(preset.providerPresetId, "openai-oauth");
-		assert.strictEqual(preset.model.id, "gpt-6-astra");
-		assert.strictEqual(preset.model.configId, "openai-oauth-fast");
-		assert.strictEqual(preset.model.displayName, "GPT-6 Astra Fast (OAuth)");
-		assert.strictEqual(preset.model.owned_by, "openai-oauth");
-		assert.strictEqual(preset.model.authMode, "oauth");
-		assert.strictEqual(preset.model.baseUrl, "https://chatgpt.com/backend-api/codex");
-		assert.strictEqual(preset.model.apiMode, "openai-responses");
-		assert.deepStrictEqual(preset.model.extra, { service_tier: "fast" });
-		assert.deepStrictEqual(preset.model.supported_reasoning_efforts, ["low", "medium", "high", "xhigh", "max"]);
-		assert.strictEqual(preset.model.reasoning_effort, "max");
-		assert.ok(preset.model._comment?.includes("https://developers.openai.com/api/docs/guides/fast-mode"));
 	});
 
 	test("contains Grok 4.7 and 4.6 OAuth quick setup cards", () => {

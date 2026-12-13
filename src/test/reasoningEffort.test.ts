@@ -11,8 +11,8 @@ import {
 } from "../reasoningEffort";
 
 suite("reasoningEffort", () => {
-	for (const presetId of ["openai-gpt-6-1-sol-responses", "openai-gpt-6-1-sol-codex-oauth"]) {
-		test(`exposes GPT-6.1 Sol efforts with xhigh selected for ${presetId}`, () => {
+	for (const presetId of ["openai-gpt-6-1-sol-responses", "openai-gpt-6-3-astra-codex-oauth"]) {
+		test(`exposes reasoning efforts with xhigh selected for ${presetId}`, () => {
 			const preset = MODEL_PRESETS.find((item) => item.id === presetId);
 			assert.ok(preset);
 			const efforts = getReasoningEfforts(preset.model);

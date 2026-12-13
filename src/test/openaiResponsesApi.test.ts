@@ -21,14 +21,15 @@ suite("openaiResponsesApi", () => {
 		assert.strictEqual(body.store, undefined);
 	});
 
-	test("sends GPT-6.1 Sol OAuth xhigh effort while retaining the Codex body restrictions", () => {
-		const preset = MODEL_PRESETS.find((item) => item.id === "openai-gpt-6-1-sol-codex-oauth");
+	test("sends GPT-6.3 Astra OAuth xhigh effort while retaining the Codex body restrictions", () => {
+		const preset = MODEL_PRESETS.find((item) => item.id === "openai-gpt-6-3-astra-codex-oauth");
 		assert.ok(preset);
 		const api = new OpenaiResponsesApi(preset.model.id);
 		const body = api.prepareRequestBody({ model: preset.model.id, input: [], stream: true }, preset.model);
 
-		assert.strictEqual(body.model, "gpt-6.1-sol");
+		assert.strictEqual(body.model, "gpt-6.3-astra");
 		assert.deepStrictEqual(body.reasoning, { effort: "xhigh" });
+		assert.strictEqual(body.service_tier, undefined);
 		assert.strictEqual(body.store, false);
 		assert.deepStrictEqual(body.include, ["reasoning.encrypted_content"]);
 		assert.strictEqual(body.max_output_tokens, undefined);
@@ -56,22 +57,25 @@ suite("openaiResponsesApi", () => {
 				content: [new vscode.LanguageModelTextPart("Explain the failing test.")],
 			},
 		] as unknown as vscode.LanguageModelChatRequestMessage[];
-		const prepare = (presetId: string, codexEasyInput: boolean) => {
+		const getPresetModel = (presetId: string) => {
 			const preset = MODEL_PRESETS.find((item) => item.id === presetId);
 			assert.ok(preset, presetId);
-			const api = new OpenaiResponsesApi(preset.model.id);
+			return preset.model;
+		};
+		const prepareRequest = (model: HFModelItem) => {
+			const api = new OpenaiResponsesApi(model.id);
 			const input = api.convertMessages(
 				messages,
 				{ includeReasoningInRequest: false },
-				codexEasyInput ? { replayResponsesItemIds: false, codexEasyInput: true } : undefined
+				model.authMode === "oauth" ? { replayResponsesItemIds: false, codexEasyInput: true } : undefined
 			);
 			return {
 				input,
-				body: api.prepareRequestBody({ model: preset.model.id, input, stream: true }, preset.model, undefined, preset.model.baseUrl),
+				body: api.prepareRequestBody({ model: model.id, input, stream: true }, model, undefined, model.baseUrl),
 			};
 		};
 
-		const key = prepare("openai-gpt-6-2-astra-responses", false);
+		const key = prepareRequest(getPresetModel("openai-gpt-6-2-astra-responses"));
 		assert.strictEqual(key.body.instructions, undefined);
 		assert.deepStrictEqual(key.body.input, [
 			{
@@ -84,7 +88,7 @@ suite("openaiResponsesApi", () => {
 		]);
 		assert.strictEqual(key.input.length, 1, "the converted conversation must not be mutated");
 
-		const key63 = prepare("openai-gpt-6-3-astra-responses", false);
+		const key63 = prepareRequest(getPresetModel("openai-gpt-6-3-astra-responses"));
 		assert.strictEqual(key63.body.instructions, undefined);
 		assert.deepStrictEqual(key63.body.input, [
 			{
@@ -96,28 +100,33 @@ suite("openaiResponsesApi", () => {
 			...key63.input,
 		]);
 
-		const oauth = prepare("openai-gpt-6-2-astra-codex-oauth", true);
+		const oauth = prepareRequest(getPresetModel("openai-gpt-6-3-astra-codex-oauth"));
 		assert.strictEqual(oauth.body.instructions, undefined);
 		assert.deepStrictEqual(oauth.body.input, [
 			{ role: "developer", content: "You are a coding agent." },
 			{ role: "user", content: "Explain the failing test." },
 		]);
 
-		for (const [presetId, codexEasyInput] of [
-			["openai-gpt-6-1-sol-responses", false],
-			["openai-gpt-6-1-sol-codex-oauth", true],
-		] as const) {
-			const other = prepare(presetId, codexEasyInput);
-			assert.strictEqual(other.body.instructions, "You are a coding agent.", presetId);
-			assert.deepStrictEqual(other.body.input, other.input, presetId);
+		for (const sol of [
+			getPresetModel("openai-gpt-6-1-sol-responses"),
+			model({ id: "gpt-6.1-sol", owned_by: "openai-oauth", authMode: "oauth" }),
+		]) {
+			const other = prepareRequest(sol);
+			assert.strictEqual(other.body.instructions, "You are a coding agent.", sol.owned_by);
+			assert.deepStrictEqual(other.body.input, other.input, sol.owned_by);
 		}
 	});
 
-	test("maps Fast mode to the Codex OAuth priority service tier", () => {
-		const preset = MODEL_PRESETS.find((item) => item.id === "openai-gpt-6-astra-fast-codex-oauth");
-		assert.ok(preset);
-		const api = new OpenaiResponsesApi(preset.model.id);
-		const body = api.prepareRequestBody({ model: preset.model.id, input: [], stream: true }, preset.model);
+	test("maps saved GPT-6 Astra Fast configurations to the Codex OAuth priority service tier", () => {
+		const fast = model({
+			id: "gpt-6-astra",
+			owned_by: "openai-oauth",
+			authMode: "oauth",
+			reasoning_effort: "max",
+			extra: { service_tier: "fast" },
+		});
+		const api = new OpenaiResponsesApi(fast.id);
+		const body = api.prepareRequestBody({ model: fast.id, input: [], stream: true }, fast);
 
 		assert.strictEqual(body.model, "gpt-6-astra");
 		assert.strictEqual(body.service_tier, "priority");

@@ -1,5 +1,10 @@
 # Change Log
 
+## 0.1.63 (2026-12-13)
+
+- Replace the nine OpenAI OAuth (Codex) Quick Setup cards with one **GPT-6.3 Astra** (`gpt-6.3-astra`) card. It defaults to `xhigh` reasoning and supports image input and tool calling.
+- Existing saved models keep their settings, including Fast mode. To switch, add GPT-6.3 Astra from Quick Setup under **OpenAI OAuth (Codex)**. Other providers' cards stay unchanged.
+
 ## 0.1.62 (2026-12-12)
 
 - Add GPT-6.3 Astra (`gpt-6.3-astra`) Quick Setup cards for the OpenAI API-key and OpenAI Compatible providers, with `xhigh` reasoning, a 1,050,000-token context window, 128,000 max output tokens, image input, tool calling, and prompt caching.
